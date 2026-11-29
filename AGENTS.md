@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All data access goes through `src/lib/chat-api.ts` (service layer); query options live in `src/hooks/use-chat.ts`. Why: workspace rule against fetching from components.
+- Server visibility uses `public.user_server_ids()` security-definer helper; joining goes through `join_server(code)` RPC. Why: non-members cannot read servers, and avoids RLS recursion.
+- Creating a server auto-adds the owner as member and a `general` channel via trigger. Why: keeps clients simple.
+- UI is RTL Arabic (`dir="rtl"` on html); use logical spacing utilities (ps/pe/ms/me/start/end). Why: layout must mirror correctly.

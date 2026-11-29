@@ -10,33 +10,129 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
+import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
+import { Route as AuthenticatedAppServerIdRouteImport } from './routes/_authenticated/app.$serverId'
+import { Route as AuthenticatedAppServerIdIndexRouteImport } from './routes/_authenticated/app.$serverId.index'
+import { Route as AuthenticatedAppServerIdChannelIdRouteImport } from './routes/_authenticated/app.$serverId.$channelId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppServerIdRoute =
+  AuthenticatedAppServerIdRouteImport.update({
+    id: '/$serverId',
+    path: '/$serverId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppServerIdIndexRoute =
+  AuthenticatedAppServerIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppServerIdRoute,
+  } as any)
+const AuthenticatedAppServerIdChannelIdRoute =
+  AuthenticatedAppServerIdChannelIdRouteImport.update({
+    id: '/$channelId',
+    path: '/$channelId',
+    getParentRoute: () => AuthenticatedAppServerIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/app': typeof AuthenticatedAppRouteWithChildren
+  '/profile': typeof AuthenticatedProfileRoute
+  '/app/$serverId': typeof AuthenticatedAppServerIdRouteWithChildren
+  '/app/': typeof AuthenticatedAppIndexRoute
+  '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
+  '/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/profile': typeof AuthenticatedProfileRoute
+  '/app': typeof AuthenticatedAppIndexRoute
+  '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
+  '/app/$serverId': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
+  '/_authenticated/profile': typeof AuthenticatedProfileRoute
+  '/_authenticated/app/$serverId': typeof AuthenticatedAppServerIdRouteWithChildren
+  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
+  '/_authenticated/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/app'
+    | '/profile'
+    | '/app/$serverId'
+    | '/app/'
+    | '/app/$serverId/$channelId'
+    | '/app/$serverId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/profile'
+    | '/app'
+    | '/app/$serverId/$channelId'
+    | '/app/$serverId'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/app'
+    | '/_authenticated/profile'
+    | '/_authenticated/app/$serverId'
+    | '/_authenticated/app/'
+    | '/_authenticated/app/$serverId/$channelId'
+    | '/_authenticated/app/$serverId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +144,112 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/profile': {
+      id: '/_authenticated/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AuthenticatedProfileRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/$serverId': {
+      id: '/_authenticated/app/$serverId'
+      path: '/$serverId'
+      fullPath: '/app/$serverId'
+      preLoaderRoute: typeof AuthenticatedAppServerIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/$serverId/': {
+      id: '/_authenticated/app/$serverId/'
+      path: '/'
+      fullPath: '/app/$serverId/'
+      preLoaderRoute: typeof AuthenticatedAppServerIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAppServerIdRoute
+    }
+    '/_authenticated/app/$serverId/$channelId': {
+      id: '/_authenticated/app/$serverId/$channelId'
+      path: '/$channelId'
+      fullPath: '/app/$serverId/$channelId'
+      preLoaderRoute: typeof AuthenticatedAppServerIdChannelIdRouteImport
+      parentRoute: typeof AuthenticatedAppServerIdRoute
+    }
   }
 }
 
+interface AuthenticatedAppServerIdRouteChildren {
+  AuthenticatedAppServerIdChannelIdRoute: typeof AuthenticatedAppServerIdChannelIdRoute
+  AuthenticatedAppServerIdIndexRoute: typeof AuthenticatedAppServerIdIndexRoute
+}
+
+const AuthenticatedAppServerIdRouteChildren: AuthenticatedAppServerIdRouteChildren =
+  {
+    AuthenticatedAppServerIdChannelIdRoute:
+      AuthenticatedAppServerIdChannelIdRoute,
+    AuthenticatedAppServerIdIndexRoute: AuthenticatedAppServerIdIndexRoute,
+  }
+
+const AuthenticatedAppServerIdRouteWithChildren =
+  AuthenticatedAppServerIdRoute._addFileChildren(
+    AuthenticatedAppServerIdRouteChildren,
+  )
+
+interface AuthenticatedAppRouteChildren {
+  AuthenticatedAppServerIdRoute: typeof AuthenticatedAppServerIdRouteWithChildren
+  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
+}
+
+const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
+  AuthenticatedAppServerIdRoute: AuthenticatedAppServerIdRouteWithChildren,
+  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
+}
+
+const AuthenticatedAppRouteWithChildren =
+  AuthenticatedAppRoute._addFileChildren(AuthenticatedAppRouteChildren)
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
+  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
+  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
