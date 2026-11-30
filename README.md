@@ -1,14 +1,20 @@
-# Welcome to your Lovable project
+# Pulse And Places Chat
+
+أريد منصة تواصل ومحادثات سريعة وفائقة السلاسة مع تصميم وأيقونات عصرية وسلسة. المنصة تتيح إضافة الأصدقاء، مراسلة مباشرة، وإنشاء سيرفرات ومجموعات تحتوي على رومات وقنوات نصية لتنظيم المحادثات، مع دعم تسجيل الدخول والملف الشخصي (Profile). محرك المراسلة يدعم النصوص الطويلة والوسائط (صور، فيديو، بطاقات)، مع خصائص التفاعل والنسخ والردود، وإعداد قاعدة بيانات ذكية تدير تخزين المحادثات بكفاءة.
+
+ابدأ ببناء النسخة الأولى، وركز على هيكل السيرفرات والرومات مع نظام تسجيل الدخول والملف الشخصي.
 
 This project was built with [Lovable](https://lovable.dev).
 
+**Live app**: https://pulse-and-places-chat.lovable.app
+
 ## Build with Lovable
 
-Open your project in the [Lovable editor](https://lovable.dev) and keep building.
+Continue developing this project in the [Lovable editor](https://lovable.dev/projects/d5e9f69f-ba55-4a0b-a289-0c3f597195ba).
 
 - **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: connect the project to GitHub and every change made in Lovable is committed straight to your repository.
-- **Full ownership**: this code is yours. Push to your repository and your changes sync back into Lovable, ready for your next prompt.
+- **Stay in sync**: every change made in Lovable is committed straight to this repository.
+- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
 
@@ -20,10 +26,3 @@ cd <repository-name>
 npm i
 npm run dev
 ```
-
-## Built with
-
-- TanStack Start
-- TypeScript
-- React
-- Tailwind CSS
