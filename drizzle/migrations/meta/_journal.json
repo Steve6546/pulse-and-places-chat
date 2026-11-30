@@ -8,6 +8,13 @@
       "when": 1795992840965,
       "tag": "0000_chat_core",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796017144975,
+      "tag": "0001_arabic_default_channel",
+      "breakpoints": true
     }
   ]
 }
