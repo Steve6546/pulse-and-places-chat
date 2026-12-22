@@ -23,6 +23,7 @@ export type Database = {
           server_id: string
           topic: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -59,6 +60,7 @@ export type Database = {
           id: string
           reply_to_id: string | null
         }
+        ComputedFields: never
         Insert: {
           author_id: string
           channel_id: string
@@ -111,6 +113,7 @@ export type Database = {
           status: string
           username: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string
@@ -137,6 +140,7 @@ export type Database = {
           server_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           joined_at?: string
           server_id: string
@@ -173,6 +177,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           icon_url?: string | null
@@ -205,7 +210,7 @@ export type Database = {
     }
     Functions: {
       join_server: { Args: { _code: string }; Returns: string }
-      user_server_ids: { Args: never; Returns: string[] }
+      user_server_ids: { Args: Record<PropertyKey, never>; Returns: string[] }
     }
     Enums: {
       [_ in never]: never

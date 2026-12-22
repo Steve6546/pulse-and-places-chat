@@ -15,6 +15,13 @@
       "when": 1796017144975,
       "tag": "0001_arabic_default_channel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797972906728,
+      "tag": "0002_secure_invites_and_profile_visibility",
+      "breakpoints": true
     }
   ]
 }
