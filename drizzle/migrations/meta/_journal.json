@@ -22,6 +22,13 @@
       "when": 1797972906728,
       "tag": "0002_secure_invites_and_profile_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797973159839,
+      "tag": "0003_friends_direct_chat_and_long_messages",
+      "breakpoints": true
     }
   ]
 }

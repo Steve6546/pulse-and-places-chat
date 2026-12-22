@@ -4,7 +4,7 @@ import { MessageCircle } from "lucide-react";
 import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ServerDialog } from "@/components/chat/server-dialog";
 import { UserAvatar } from "@/components/chat/user-avatar";
-import { profileQuery, serversQuery } from "@/hooks/use-chat";
+import { profileQuery, serversQuery, useInboxRealtime } from "@/hooks/use-chat";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -42,13 +42,14 @@ function AppShell() {
   const { data: servers } = useSuspenseQuery(serversQuery());
   const { data: me } = useSuspenseQuery(profileQuery());
   const params = useParams({ strict: false });
+  useInboxRealtime(me.id);
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex h-screen overflow-hidden bg-background">
-        <nav aria-label="السيرفرات" className="scrollbar-thin flex w-[72px] shrink-0 flex-col items-center gap-2 overflow-y-auto bg-rail py-3">
+      <div className="flex h-dvh overflow-hidden bg-background">
+        <nav aria-label="السيرفرات" className="scrollbar-thin flex w-[72px] shrink-0 flex-col items-center gap-3 overflow-y-auto border-e bg-rail py-4">
           <RailItem label="الرئيسية" active={!params.serverId}>
-            <Link to="/app" className={cn("grid size-12 place-items-center rounded-3xl bg-muted transition-all duration-200 hover:rounded-2xl hover:bg-gradient-brand", !params.serverId && "rounded-2xl bg-gradient-brand")} aria-label="الرئيسية">
+            <Link to="/app" className={cn("grid size-12 place-items-center rounded-lg bg-muted transition-all duration-200 hover:rounded-lg hover:bg-gradient-brand", !params.serverId && "rounded-lg bg-gradient-brand")} aria-label="الرئيسية">
               <MessageCircle className="size-5" />
             </Link>
           </RailItem>
@@ -58,8 +59,8 @@ function AppShell() {
             return (
               <RailItem key={s.id} label={s.name} active={active}>
                 <Link to="/app/$serverId" params={{ serverId: s.id }} aria-label={s.name}
-                  className={cn("grid size-12 place-items-center overflow-hidden rounded-3xl bg-muted text-sm font-semibold transition-all duration-200 hover:rounded-2xl hover:bg-primary hover:text-primary-foreground", active && "rounded-2xl bg-primary text-primary-foreground")}>
-                  {s.icon_url ? <img src={s.icon_url} alt="" className="size-full object-cover" /> : initials(s.name)}
+                  className={cn("grid size-12 place-items-center overflow-hidden rounded-lg bg-muted text-sm font-semibold transition-all duration-200 hover:rounded-lg hover:bg-primary hover:text-primary-foreground", active && "rounded-lg bg-primary text-primary-foreground")}>
+                  {s.icon_url ? <img src={s.icon_url} alt="" width={48} height={48} className="size-full object-cover" /> : initials(s.name)}
                 </Link>
               </RailItem>
             );

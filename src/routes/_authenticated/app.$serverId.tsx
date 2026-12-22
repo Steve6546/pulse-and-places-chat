@@ -61,9 +61,9 @@ function ServerLayout() {
 
   return (
     <>
-      <aside className="flex w-60 shrink-0 flex-col bg-panel">
+      <aside className="flex w-36 shrink-0 flex-col border-e bg-panel sm:w-56">
         <DropdownMenu dir="rtl">
-          <DropdownMenuTrigger className="flex h-12 items-center justify-between border-b px-4 font-semibold transition-colors hover:bg-accent/50">
+          <DropdownMenuTrigger className="flex h-16 items-center justify-between border-b px-4 font-semibold transition-colors hover:bg-accent/50">
             <span className="truncate">{server.name}</span>
             <ChevronDown className="size-4 shrink-0" />
           </DropdownMenuTrigger>

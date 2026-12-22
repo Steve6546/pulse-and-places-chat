@@ -33,7 +33,7 @@ export function ServerDialog() {
       <Tooltip>
         <TooltipTrigger asChild>
           <DialogTrigger asChild>
-            <button aria-label="إضافة سيرفر" className="grid size-12 place-items-center rounded-3xl bg-muted text-success transition-all duration-200 hover:rounded-2xl hover:bg-success hover:text-primary-foreground">
+            <button aria-label="إضافة سيرفر" className="grid size-12 place-items-center rounded-lg bg-muted text-success transition-all duration-200 hover:rounded-lg hover:bg-success hover:text-primary-foreground">
               <Plus className="size-5" />
             </button>
           </DialogTrigger>
@@ -42,8 +42,8 @@ export function ServerDialog() {
       </Tooltip>
       <DialogContent dir="rtl">
         <DialogHeader>
-          <DialogTitle>سيرفر جديد</DialogTitle>
-          <DialogDescription>أنشئ سيرفرك الخاص أو انضم عبر رمز دعوة.</DialogDescription>
+          <DialogTitle>مساحة جديدة لمجتمعك</DialogTitle>
+          <DialogDescription>اسم واحد يجمع أصدقاءك، وقنوات مرتبة لكل موضوع. أو انضم إلى مجتمع موجود برمز الدعوة.</DialogDescription>
         </DialogHeader>
         <Tabs defaultValue="create" dir="rtl">
           <TabsList className="grid w-full grid-cols-2">
@@ -52,6 +52,7 @@ export function ServerDialog() {
           </TabsList>
           <TabsContent value="create">
             <form onSubmit={submit((v) => create.mutate(v), "name")} className="mt-4 grid gap-3">
+              <div className="rounded-lg border border-dashed bg-primary/5 p-4 text-sm leading-7 text-muted-foreground">تبدأ بقناة «العامة» تلقائياً. بعد الإنشاء، أضف قنوات للنقاش والإعلانات وشارك رمز الدعوة من قائمة السيرفر.</div>
               <Input name="name" placeholder="اسم السيرفر، مثلاً: مجتمع المصممين" maxLength={60} required aria-label="اسم السيرفر" />
               <Button disabled={create.isPending} className="bg-gradient-brand">إنشاء السيرفر</Button>
             </form>
