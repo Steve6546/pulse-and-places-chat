@@ -36,7 +36,7 @@ function ChannelView() {
     <MessageBoard
       key={channelId}
       roomId={channelId}
-      title={`# ${channels.find((c) => c.id === channelId)?.name ?? "قناة"}`}
+      title={channels.find((c) => c.id === channelId)?.name ?? "قناة"}
       userId={me.id}
     />
   );

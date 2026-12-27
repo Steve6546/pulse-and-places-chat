@@ -84,10 +84,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "نبض — تواصل ومحادثات فورية" },
-      { name: "description", content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك." },
+      {
+        name: "description",
+        content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "نبض — تواصل ومحادثات فورية" },
-      { property: "og:description", content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك." },
+      {
+        property: "og:description",
+        content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

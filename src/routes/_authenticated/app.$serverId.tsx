@@ -7,7 +7,17 @@ import {
   useNavigate,
   useParams,
 } from "@tanstack/react-router";
-import { ChevronDown, Copy, Hash, LogOut, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Copy, Hash, LogOut, Plus, Settings, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -21,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { channelsQuery, profileQuery, serverQuery } from "@/hooks/use-chat";
+import { ServerSettingsDialog } from "@/components/chat/server-settings-dialog";
 import { createChannel, deleteServer, leaveServer } from "@/lib/chat-api";
 import { normalizeChannelName } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -51,6 +62,8 @@ function ServerLayout() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const [addOpen, setAddOpen] = useState(false);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const isOwner = server?.owner_id === me.id;
 
   const add = useMutation({
@@ -65,9 +78,11 @@ function ServerLayout() {
   const leave = useMutation({
     mutationFn: () => (isOwner ? deleteServer(serverId) : leaveServer(serverId)),
     onSuccess: async () => {
+      setConfirmLeave(false);
       await queryClient.invalidateQueries({ queryKey: ["servers"] });
       void navigate({ to: "/app" });
     },
+    onError: () => toast.error("تعذّر تنفيذ العملية"),
   });
 
   if (!server) return null;
@@ -103,10 +118,15 @@ function ServerLayout() {
                 <Plus /> قناة جديدة
               </DropdownMenuItem>
             )}
+            {isOwner && (
+              <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+                <Settings /> إعدادات السيرفر
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
-              onSelect={() => leave.mutate()}
+              onSelect={() => setConfirmLeave(true)}
             >
               {isOwner ? (
                 <>
@@ -133,7 +153,7 @@ function ServerLayout() {
               </button>
             )}
           </div>
-          {channels.map((c) => (
+          {channels.map((c, i) => (
             <Link
               key={c.id}
               to="/app/$serverId/$channelId"
@@ -143,6 +163,10 @@ function ServerLayout() {
                 channelId === c.id && "bg-accent text-foreground",
               )}
             >
+              <span
+                className="channel-dot"
+                style={{ backgroundColor: `var(--chart-${(i % 5) + 1})` }}
+              />
               <Hash className="size-4 shrink-0" />
               <span className="truncate">{c.name}</span>
             </Link>
@@ -171,6 +195,33 @@ function ServerLayout() {
           </form>
         </DialogContent>
       </Dialog>
+      {isOwner && (
+        <ServerSettingsDialog server={server} open={settingsOpen} onOpenChange={setSettingsOpen} />
+      )}
+      <AlertDialog open={confirmLeave} onOpenChange={setConfirmLeave}>
+        <AlertDialogContent dir="rtl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {isOwner ? "حذف السيرفر نهائياً؟" : "مغادرة السيرفر؟"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {isOwner
+                ? "سيُحذف السيرفر وجميع قنواته ورسائله. لا يمكن استرجاع البيانات."
+                : "لن تتمكن من رؤية قنوات هذا السيرفر حتى تنضم مجدداً."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>إلغاء</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground"
+              onClick={() => leave.mutate()}
+              disabled={leave.isPending}
+            >
+              {isOwner ? "حذف نهائي" : "مغادرة"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   );
 }

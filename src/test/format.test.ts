@@ -8,7 +8,9 @@ describe("formatMessageTime", () => {
   });
   it("uses DD/MM/YYYY for older days", () => {
     const now = new Date(2026, 10, 29, 15, 0);
-    expect(formatMessageTime(new Date(2026, 0, 3, 18, 30).toISOString(), now)).toBe("03/01/2026 18:30");
+    expect(formatMessageTime(new Date(2026, 0, 3, 18, 30).toISOString(), now)).toBe(
+      "03/01/2026 18:30",
+    );
   });
 });
 

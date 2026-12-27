@@ -12,9 +12,14 @@ export function UserAvatar({
   className?: string;
 }) {
   return (
-    <Avatar className={cn("size-10 rounded-lg", className)}>
+    <Avatar
+      className={cn(
+        "size-10 rounded-xl ring-2 ring-border/50 transition-all hover:ring-primary/50",
+        className,
+      )}
+    >
       {url ? <AvatarImage src={url} alt={name} className="object-cover" /> : null}
-      <AvatarFallback className="rounded-lg bg-gradient-brand text-xs font-semibold text-primary-foreground">
+      <AvatarFallback className="rounded-xl bg-gradient-brand text-xs font-semibold text-primary-foreground">
         {initials(name)}
       </AvatarFallback>
     </Avatar>

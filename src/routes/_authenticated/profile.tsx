@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, LogOut, Camera, ShieldCheck } from "lucide-react";
+import { ArrowRight, LogOut, Camera, ShieldCheck, Trash2, Sparkles } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -32,10 +32,11 @@ function ProfilePage() {
   const { data: me } = useSuspenseQuery(profileQuery());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [avatar, setAvatar] = useState(me.avatar_source ?? "");
+  const [avatar, setAvatar] = useState(me.avatar_url ? (me.avatar_source ?? "") : "");
   const [name, setName] = useState(me.display_name);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [removeAvatar, setRemoveAvatar] = useState(false);
   useEffect(() => {
     if (!file) {
       setPreview(null);
@@ -59,6 +60,8 @@ function ProfilePage() {
       );
       setAvatar(source ?? "");
       setFile(null);
+      setPreview(null);
+      setRemoveAvatar(false);
       toast.success("تم حفظ ملفك الشخصي");
     },
     onError: (e) =>
@@ -72,7 +75,7 @@ function ProfilePage() {
       username: String(form.get("username")).trim().toLowerCase(),
       bio: String(form.get("bio")),
       status: me.status,
-      avatar_url: avatar.trim() || null,
+      avatar_url: removeAvatar ? null : avatar.trim() || null,
     });
   }
   async function signOut() {
@@ -91,7 +94,10 @@ function ProfilePage() {
           >
             <ArrowRight className="size-4" /> العودة إلى المحادثات
           </Link>
-          <span className="text-sm font-semibold text-primary">نبض / حسابك</span>
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <Sparkles className="size-4" />
+            نبض / حسابك
+          </span>
         </div>
       </header>
       <main className="mx-auto max-w-5xl p-5 md:p-10">
@@ -100,7 +106,7 @@ function ProfilePage() {
           هويتك في كل محادثة. صورة واحدة، واسم يعرفك به أصدقاؤك.
         </p>
         <div className="mt-7 grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
-          <aside className="overflow-hidden rounded-lg border bg-card">
+          <aside className="overflow-hidden rounded-2xl border bg-card shadow-glow">
             <div className="flex h-32 items-center justify-center gap-2 border-b bg-secondary/40">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div
@@ -113,11 +119,13 @@ function ProfilePage() {
               <UserAvatar
                 name={name || me.username}
                 url={
-                  preview ||
-                  (avatar.startsWith("avatars:") ? me.avatar_url : avatar) ||
-                  me.avatar_url
+                  removeAvatar
+                    ? null
+                    : preview ||
+                      (avatar.startsWith("avatars:") ? me.avatar_url : avatar) ||
+                      me.avatar_url
                 }
-                className="-mt-12 size-24 border-4 border-card"
+                className="-mt-12 size-24 border-4 border-card avatar-glow hover-scale"
               />
               <h2 className="mt-4 break-words text-xl font-bold">{name || me.username}</h2>
               <p className="mt-1 break-all text-xs text-muted-foreground" dir="ltr">
@@ -126,11 +134,30 @@ function ProfilePage() {
               <div className="mt-6 flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
                 <ShieldCheck className="size-4 text-success" /> الصورة مرتبطة بملفك في نبض
               </div>
+              {(me.avatar_url || file || preview) && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="btn btn-ghost mt-2 text-destructive"
+                  onClick={() => {
+                    setRemoveAvatar(true);
+                    setAvatar("");
+                    setFile(null);
+                    setPreview(null);
+                  }}
+                >
+                  <Trash2 className="size-4" /> إزالة الصورة
+                </Button>
+              )}
             </div>
           </aside>
-          <form onSubmit={onSubmit} className="grid gap-5 rounded-lg border bg-card p-5 md:p-7">
+          <form
+            onSubmit={onSubmit}
+            className="grid gap-5 rounded-2xl border bg-card p-5 shadow-glow md:p-7"
+          >
             <div>
-              <h2 className="font-semibold">معلومات الحساب</h2>
+              <h2 className="text-lg font-semibold">معلومات الحساب</h2>
               <p className="mt-1 text-xs text-muted-foreground">
                 التغييرات تظهر في ملفك ورسائلك بعد الحفظ.
               </p>
@@ -159,9 +186,9 @@ function ProfilePage() {
                 شاركه مع أصدقائك ليضيفوك بالاسم الكامل.
               </p>
             </div>
-            <div className="grid gap-2 rounded-lg border border-dashed bg-secondary/30 p-4">
+            <div className="grid gap-2 rounded-xl border border-dashed bg-secondary/30 p-4">
               <Label htmlFor="p-file" className="flex items-center gap-2">
-                <Camera className="size-4 text-primary" /> رفع صورة شخصية
+                <Camera className="size-4 text-primary" /> تغيير الصورة
               </Label>
               <Input
                 id="p-file"
@@ -205,16 +232,16 @@ function ProfilePage() {
               <Textarea id="p-bio" name="bio" defaultValue={me.bio} maxLength={300} rows={3} />
             </div>
             <div className="flex flex-wrap justify-between gap-2 border-t pt-5">
-              <Button disabled={save.isPending}>
+              <Button disabled={save.isPending} className="btn btn-primary">
                 {save.isPending ? "جارٍ الحفظ…" : "حفظ التغييرات"}
               </Button>
               <Button
                 type="button"
                 variant="ghost"
-                className="text-destructive"
+                className="text-destructive hover:text-destructive"
                 onClick={() => void signOut()}
               >
-                <LogOut /> تسجيل الخروج
+                <LogOut className="size-4" /> تسجيل الخروج
               </Button>
             </div>
           </form>

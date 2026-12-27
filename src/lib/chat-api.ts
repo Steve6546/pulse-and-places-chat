@@ -79,6 +79,24 @@ export async function deleteServer(serverId: string): Promise<void> {
   fail(error);
 }
 
+export async function updateServer(
+  serverId: string,
+  input: Pick<Server, "name" | "icon_url">,
+): Promise<void> {
+  const { error } = await supabase.from("servers").update(input).eq("id", serverId);
+  fail(error);
+}
+
+export async function uploadServerIcon(serverId: string, file: File): Promise<string> {
+  const extension = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  const path = `servers/${serverId}/${crypto.randomUUID()}.${extension}`;
+  const { error } = await supabase.storage
+    .from("avatars")
+    .upload(path, file, { contentType: file.type });
+  fail(error);
+  return `avatars:${path}`;
+}
+
 export async function getServer(serverId: string): Promise<Server | null> {
   const { data, error } = await supabase
     .from("servers")
@@ -192,6 +210,19 @@ export async function uploadAvatar(file: File): Promise<string> {
     .upload(path, file, { contentType: file.type });
   fail(error);
   return `avatars:${path}`;
+}
+export type PublicProfile = Pick<Profile, "id" | "username" | "display_name" | "bio" | "status"> & {
+  avatar_url: string | null;
+};
+export async function getProfile(userId: string): Promise<PublicProfile> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, username, display_name, bio, status, avatar_url")
+    .eq("id", userId)
+    .maybeSingle();
+  fail(error);
+  if (!data) throw new Error("profile unavailable");
+  return { ...data, avatar_url: await resolveAvatar(data.avatar_url) };
 }
 export type Friendship = Tables<"friendships"> & {
   requester: AuthorInfo | null;

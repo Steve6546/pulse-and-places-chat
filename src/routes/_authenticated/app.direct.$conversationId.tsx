@@ -34,7 +34,7 @@ function DirectView() {
     <section className="flex min-w-0 flex-1 flex-col">
       <Link
         to="/app"
-        className="flex items-center gap-2 border-b bg-panel px-5 py-3 text-xs text-muted-foreground"
+        className="flex items-center gap-2 border-b bg-panel px-5 py-3 text-xs text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground"
       >
         <ArrowRight className="size-4" /> العودة إلى الأصدقاء
       </Link>
