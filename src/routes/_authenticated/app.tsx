@@ -42,7 +42,7 @@ function RailItem({
         <div className="group relative flex w-full justify-center">
           <span
             className={cn(
-              "absolute start-0 top-1/2 w-1 -translate-y-1/2 rounded-e-full bg-foreground transition-all",
+              "absolute start-0 top-1/2 w-1 -translate-y-1/2 rounded-e-full bg-gradient-brand transition-all",
               active ? "h-9" : "h-0 group-hover:h-5",
             )}
           />
@@ -62,26 +62,24 @@ function AppShell() {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="flex h-dvh overflow-hidden bg-background">
-        <nav
-          aria-label="السيرفرات"
-          className="scrollbar-thin flex w-[72px] shrink-0 flex-col items-center gap-3 overflow-y-auto border-e bg-rail py-4"
-        >
+      <div className="app-layout">
+        <nav className="server-rail">
           <RailItem label="الرئيسية" active={!params.serverId}>
             <Link
               to="/app"
               className={cn(
-                "grid size-12 place-items-center rounded-lg bg-muted transition-all duration-200 hover:rounded-lg hover:bg-gradient-brand",
-                !params.serverId && "rounded-lg bg-gradient-brand",
+                "server-rail-item",
+                !params.serverId && "bg-gradient-brand shadow-glow animate-glow-pulse",
               )}
               aria-label="الرئيسية"
             >
               <MessageCircle className="size-5" />
             </Link>
           </RailItem>
-          <div className="h-px w-8 bg-border" />
-          {servers.map((s) => {
+          <div className="server-rail-divider" />
+          {servers.map((s, i) => {
             const active = params.serverId === s.id;
+            const hue = (i * 47) % 360;
             return (
               <RailItem key={s.id} label={s.name} active={active}>
                 <Link
@@ -89,9 +87,18 @@ function AppShell() {
                   params={{ serverId: s.id }}
                   aria-label={s.name}
                   className={cn(
-                    "grid size-12 place-items-center overflow-hidden rounded-lg bg-muted text-sm font-semibold transition-all duration-200 hover:rounded-lg hover:bg-primary hover:text-primary-foreground",
-                    active && "rounded-lg bg-primary text-primary-foreground",
+                    "server-rail-item overflow-hidden text-sm font-semibold",
+                    active
+                      ? "text-primary-foreground animate-glow-pulse"
+                      : "bg-muted text-foreground",
                   )}
+                  style={
+                    active
+                      ? {
+                          background: `linear-gradient(135deg, oklch(0.66 0.20 ${hue}), oklch(0.72 0.16 ${hue + 40}))`,
+                        }
+                      : undefined
+                  }
                 >
                   {s.icon_url ? (
                     <img
@@ -99,10 +106,12 @@ function AppShell() {
                       alt=""
                       width={48}
                       height={48}
-                      className="size-full object-cover"
+                      className="server-rail-icon size-full object-cover"
                     />
                   ) : (
-                    initials(s.name)
+                    <span className="server-rail-initials grid size-full place-items-center bg-gradient-brand text-xs">
+                      {initials(s.name)}
+                    </span>
                   )}
                 </Link>
               </RailItem>
@@ -111,18 +120,22 @@ function AppShell() {
           <ServerDialog />
           <div className="mt-auto pt-2">
             <RailItem label="الملف الشخصي" active={false}>
-              <Link to="/profile" aria-label="الملف الشخصي" className="relative">
+              <Link
+                to="/profile"
+                aria-label="الملف الشخصي"
+                className="server-rail-profile relative"
+              >
                 <UserAvatar
                   name={me.display_name || me.username}
                   url={me.avatar_url}
-                  className="size-11"
+                  className="server-rail-profile-avatar size-11 avatar-glow hover-scale"
                 />
-                <span className="absolute -bottom-0.5 -end-0.5 size-3.5 rounded-full border-2 border-rail bg-success" />
+                <span className="server-rail-profile-online" />
               </Link>
             </RailItem>
           </div>
         </nav>
-        <div className="flex min-w-0 flex-1">
+        <div className="chat-container">
           <Outlet />
         </div>
       </div>

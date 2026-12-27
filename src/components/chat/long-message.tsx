@@ -30,9 +30,9 @@ export function LongMessage({ message }: { message: Message }) {
         </Button>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent dir="rtl" className="flex max-h-[85dvh] max-w-3xl flex-col">
+        <DialogContent dir="rtl" className="modal-content modal-large flex max-h-[85dvh] flex-col">
           <DialogHeader>
-            <DialogTitle>النص الكامل</DialogTitle>
+            <DialogTitle className="text-xl">النص الكامل</DialogTitle>
             <DialogDescription>نحمّل النص على أجزاء للحفاظ على سرعة المحادثة.</DialogDescription>
           </DialogHeader>
           <div className="min-h-0 flex-1 overflow-y-auto whitespace-pre-wrap break-words border bg-secondary/30 p-4 [overflow-wrap:anywhere]">

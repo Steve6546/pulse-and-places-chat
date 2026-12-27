@@ -19,6 +19,7 @@ import { Route as AuthenticatedAppServerIdRouteImport } from './routes/_authenti
 import { Route as AuthenticatedAppServerIdIndexRouteImport } from './routes/_authenticated/app.$serverId.index'
 import { Route as AuthenticatedAppServerIdChannelIdRouteImport } from './routes/_authenticated/app.$serverId.$channelId'
 import { Route as AuthenticatedAppDirectConversationIdRouteImport } from './routes/_authenticated/app.direct.$conversationId'
+import { Route as AuthenticatedAppMemberUserIdRouteImport } from './routes/_authenticated/app.member.$userId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -73,6 +74,12 @@ const AuthenticatedAppDirectConversationIdRoute =
     path: '/direct/$conversationId',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
+const AuthenticatedAppMemberUserIdRoute =
+  AuthenticatedAppMemberUserIdRouteImport.update({
+    id: '/member/$userId',
+    path: '/member/$userId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AuthenticatedAppIndexRoute
   '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
   '/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
+  '/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
   '/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -92,6 +100,7 @@ export interface FileRoutesByTo {
   '/app': typeof AuthenticatedAppIndexRoute
   '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
   '/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
+  '/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
   '/app/$serverId': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRoutesById {
@@ -105,6 +114,7 @@ export interface FileRoutesById {
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
   '/_authenticated/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
+  '/_authenticated/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
   '/_authenticated/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -118,6 +128,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/$serverId/$channelId'
     | '/app/direct/$conversationId'
+    | '/app/member/$userId'
     | '/app/$serverId/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -127,6 +138,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/$serverId/$channelId'
     | '/app/direct/$conversationId'
+    | '/app/member/$userId'
     | '/app/$serverId'
   id:
     | '__root__'
@@ -139,6 +151,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app/'
     | '/_authenticated/app/$serverId/$channelId'
     | '/_authenticated/app/direct/$conversationId'
+    | '/_authenticated/app/member/$userId'
     | '/_authenticated/app/$serverId/'
   fileRoutesById: FileRoutesById
 }
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppDirectConversationIdRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
+    '/_authenticated/app/member/$userId': {
+      id: '/_authenticated/app/member/$userId'
+      path: '/member/$userId'
+      fullPath: '/app/member/$userId'
+      preLoaderRoute: typeof AuthenticatedAppMemberUserIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
   }
 }
 
@@ -244,6 +264,7 @@ interface AuthenticatedAppRouteChildren {
   AuthenticatedAppServerIdRoute: typeof AuthenticatedAppServerIdRouteWithChildren
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
   AuthenticatedAppDirectConversationIdRoute: typeof AuthenticatedAppDirectConversationIdRoute
+  AuthenticatedAppMemberUserIdRoute: typeof AuthenticatedAppMemberUserIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
@@ -251,6 +272,7 @@ const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
   AuthenticatedAppDirectConversationIdRoute:
     AuthenticatedAppDirectConversationIdRoute,
+  AuthenticatedAppMemberUserIdRoute: AuthenticatedAppMemberUserIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =

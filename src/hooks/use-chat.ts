@@ -5,6 +5,8 @@ import * as api from "@/lib/chat-api";
 
 export const profileQuery = () =>
   queryOptions({ queryKey: ["profile", "me"], queryFn: api.getMyProfile });
+export const publicProfileQuery = (id: string) =>
+  queryOptions({ queryKey: ["profile", id], queryFn: () => api.getProfile(id) });
 export const serversQuery = () =>
   queryOptions({ queryKey: ["servers"], queryFn: api.listMyServers });
 export const serverQuery = (id: string) =>
