@@ -1,7 +1,7 @@
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, LogOut } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { ArrowRight, LogOut, Camera, ShieldCheck } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { UserAvatar } from "@/components/chat/user-avatar";
 import { profileQuery } from "@/hooks/use-chat";
-import { updateMyProfile } from "@/lib/chat-api";
+import { validateAvatar } from "@/lib/message-rules";
+import { updateMyProfile, uploadAvatar } from "@/lib/chat-api";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -31,57 +32,189 @@ function ProfilePage() {
   const { data: me } = useSuspenseQuery(profileQuery());
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const [avatar, setAvatar] = useState(me.avatar_url ?? "");
+  const [avatar, setAvatar] = useState(me.avatar_source ?? "");
   const [name, setName] = useState(me.display_name);
-
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!file) {
+      setPreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
   const save = useMutation({
-    mutationFn: updateMyProfile,
-    onSuccess: async () => { await queryClient.invalidateQueries({ queryKey: ["profile"] }); toast.success("تم حفظ ملفك الشخصي"); },
-    onError: (e) => toast.error(e.message.includes("duplicate") ? "اسم المستخدم محجوز" : "تعذّر الحفظ"),
+    mutationFn: async (input: Parameters<typeof updateMyProfile>[0]) => {
+      const source = file ? await uploadAvatar(file) : input.avatar_url;
+      await updateMyProfile({ ...input, avatar_url: source });
+      return source;
+    },
+    onSuccess: async (source) => {
+      await Promise.all(
+        ["profile", "messages", "friendships", "conversations", "members"].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+      setAvatar(source ?? "");
+      setFile(null);
+      toast.success("تم حفظ ملفك الشخصي");
+    },
+    onError: (e) =>
+      toast.error(e.message.includes("duplicate") ? "اسم المستخدم محجوز" : "تعذّر الحفظ"),
   });
-
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
+    const form = new FormData(e.currentTarget);
     save.mutate({
       display_name: name.trim(),
-      username: String(f.get("username")).trim().toLowerCase().replace(/[^a-z0-9_]/g, ""),
-      bio: String(f.get("bio")),
+      username: String(form.get("username")).trim().toLowerCase(),
+      bio: String(form.get("bio")),
       status: me.status,
       avatar_url: avatar.trim() || null,
     });
   }
-
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
     await supabase.auth.signOut();
     void navigate({ to: "/auth", replace: true });
   }
-
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto max-w-xl px-4 py-10">
-        <Link to="/app" className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowRight className="size-4" /> العودة إلى المحادثات</Link>
-        <div className="mt-6 overflow-hidden rounded-3xl border bg-card">
-          <div className="h-28 bg-gradient-brand" />
-          <div className="-mt-12 px-6">
-            <UserAvatar name={name || me.username} url={avatar} className="size-24 border-4 border-card" />
-            <h1 className="mt-3 text-2xl font-bold">{name || me.username}</h1>
-            <p className="text-sm text-muted-foreground" dir="ltr">@{me.username}</p>
-          </div>
-          <form onSubmit={onSubmit} className="grid gap-4 p-6">
-            <div className="grid gap-2"><Label htmlFor="p-name">الاسم الظاهر</Label><Input id="p-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} required /></div>
-            <div className="grid gap-2"><Label htmlFor="p-user">اسم المستخدم</Label><Input id="p-user" name="username" defaultValue={me.username} dir="ltr" pattern="[a-zA-Z0-9_]{3,30}" required /></div>
-            <div className="grid gap-2"><Label htmlFor="p-avatar">رابط الصورة الشخصية</Label><Input id="p-avatar" value={avatar} onChange={(e) => setAvatar(e.target.value)} dir="ltr" type="url" placeholder="https://" /></div>
-            <div className="grid gap-2"><Label htmlFor="p-bio">نبذة عنك</Label><Textarea id="p-bio" name="bio" defaultValue={me.bio} maxLength={300} rows={3} /></div>
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={save.isPending} className="bg-gradient-brand">حفظ التغييرات</Button>
-              <Button type="button" variant="ghost" className="text-destructive" onClick={() => void signOut()}><LogOut /> تسجيل الخروج</Button>
+    <div className="min-h-dvh bg-background">
+      <header className="border-b bg-panel px-5 py-5">
+        <div className="mx-auto flex max-w-5xl items-center justify-between">
+          <Link
+            to="/app"
+            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <ArrowRight className="size-4" /> العودة إلى المحادثات
+          </Link>
+          <span className="text-sm font-semibold text-primary">نبض / حسابك</span>
+        </div>
+      </header>
+      <main className="mx-auto max-w-5xl p-5 md:p-10">
+        <h1 className="text-2xl font-bold">ملفك الشخصي</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          هويتك في كل محادثة. صورة واحدة، واسم يعرفك به أصدقاؤك.
+        </p>
+        <div className="mt-7 grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
+          <aside className="overflow-hidden rounded-lg border bg-card">
+            <div className="profile-grid flex h-32 items-center justify-center border-b bg-primary/10">
+              <div className="size-12 rotate-12 rounded-lg border-2 border-primary/40" />
+            </div>
+            <div className="p-5">
+              <UserAvatar
+                name={name || me.username}
+                url={
+                  preview ||
+                  (avatar.startsWith("avatars:") ? me.avatar_url : avatar) ||
+                  me.avatar_url
+                }
+                className="-mt-12 size-24 border-4 border-card"
+              />
+              <h2 className="mt-4 break-words text-xl font-bold">{name || me.username}</h2>
+              <p className="mt-1 break-all text-xs text-muted-foreground" dir="ltr">
+                @{me.username}
+              </p>
+              <div className="mt-6 flex items-center gap-2 border-t pt-4 text-xs text-muted-foreground">
+                <ShieldCheck className="size-4 text-success" /> الصورة مرتبطة بملفك في نبض
+              </div>
+            </div>
+          </aside>
+          <form onSubmit={onSubmit} className="grid gap-5 rounded-lg border bg-card p-5 md:p-7">
+            <div>
+              <h2 className="font-semibold">معلومات الحساب</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
+                التغييرات تظهر في ملفك ورسائلك بعد الحفظ.
+              </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="p-name">الاسم الظاهر</Label>
+              <Input
+                id="p-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={40}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="p-user">اسم المستخدم</Label>
+              <Input
+                id="p-user"
+                name="username"
+                defaultValue={me.username}
+                dir="ltr"
+                pattern="[a-zA-Z0-9_]{3,30}"
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                شاركه مع أصدقائك ليضيفوك بالاسم الكامل.
+              </p>
+            </div>
+            <div className="grid gap-2 rounded-lg border border-dashed bg-secondary/30 p-4">
+              <Label htmlFor="p-file" className="flex items-center gap-2">
+                <Camera className="size-4 text-primary" /> رفع صورة شخصية
+              </Label>
+              <Input
+                id="p-file"
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const next = e.target.files?.[0];
+                  if (!next) return;
+                  const error = validateAvatar(next);
+                  if (error) {
+                    toast.error(error);
+                    e.target.value = "";
+                    return;
+                  }
+                  setFile(next);
+                }}
+              />
+              <p className="text-xs text-muted-foreground">
+                PNG أو JPEG أو WebP · حتى ٥ ميغابايت · تُحفظ عند الضغط على حفظ التغييرات
+              </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="p-avatar">رابط الصورة الشخصية (اختياري)</Label>
+              <Input
+                id="p-avatar"
+                value={avatar.startsWith("avatars:") ? "" : avatar}
+                onChange={(e) => {
+                  setAvatar(e.target.value);
+                  setFile(null);
+                }}
+                dir="ltr"
+                type="url"
+                placeholder="https://"
+              />
+              <p className="text-xs text-muted-foreground">
+                نستخدم صورة حساب تسجيل الدخول عند توفرها، أو الصورة التي ترفعها هنا.
+              </p>
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="p-bio">نبذة عنك</Label>
+              <Textarea id="p-bio" name="bio" defaultValue={me.bio} maxLength={300} rows={3} />
+            </div>
+            <div className="flex flex-wrap justify-between gap-2 border-t pt-5">
+              <Button disabled={save.isPending}>
+                {save.isPending ? "جارٍ الحفظ…" : "حفظ التغييرات"}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="text-destructive"
+                onClick={() => void signOut()}
+              >
+                <LogOut /> تسجيل الخروج
+              </Button>
             </div>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

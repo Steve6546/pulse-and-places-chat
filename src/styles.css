@@ -78,7 +78,7 @@
 }
 
 :root {
-  --radius: 0.875rem;
+  --radius: 0.4rem;
   --background: oklch(0.17 0.02 275);
   --foreground: oklch(0.96 0.01 275);
   --card: oklch(0.21 0.025 275);
@@ -140,4 +140,11 @@
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--muted) transparent;
+}
+
+@utility profile-grid {
+  background-image:
+    linear-gradient(to right, var(--border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+  background-size: 28px 28px;
 }
