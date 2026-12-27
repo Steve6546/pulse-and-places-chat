@@ -101,8 +101,13 @@ function ProfilePage() {
         </p>
         <div className="mt-7 grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)]">
           <aside className="overflow-hidden rounded-lg border bg-card">
-            <div className="profile-grid flex h-32 items-center justify-center border-b bg-primary/10">
-              <div className="size-12 rotate-12 rounded-lg border-2 border-primary/40" />
+            <div className="flex h-32 items-center justify-center gap-2 border-b bg-secondary/40">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div
+                  key={i}
+                  className="size-10 rounded-md border border-primary/30 bg-primary/10"
+                />
+              ))}
             </div>
             <div className="p-5">
               <UserAvatar
