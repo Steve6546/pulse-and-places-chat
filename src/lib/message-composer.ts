@@ -27,17 +27,6 @@ export function insertText(draft: string, insertion: string, start: number, end:
   return draft.slice(0, from) + insertion + draft.slice(to);
 }
 
-export async function copyMessageText(
-  message: { content: string; content_length: number; id: string; direct?: boolean },
-  loadFull: (id: string, direct: boolean) => Promise<string>,
-): Promise<void> {
-  const content =
-    message.content_length > message.content.length
-      ? await loadFull(message.id, message.direct ?? false)
-      : message.content;
-  await navigator.clipboard.writeText(content);
-}
-
 export const MAX_CLIPBOARD_CHARS = 500_000;
 
 /** Copy text even when the preview iframe lacks clipboard-write permission. */
