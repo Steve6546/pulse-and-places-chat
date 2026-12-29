@@ -79,7 +79,7 @@ function SearchPage() {
             autoFocus
             value={input}
             onChange={(event) => setInput(event.target.value)}
-            placeholder={t("Search by username")}
+            placeholder={t("Search people, messages, channels…")}
             className="h-11 bg-card ps-9 text-sm"
           />
         </div>
@@ -106,7 +106,9 @@ function SearchPage() {
             <div className="rounded-2xl border border-dashed border-border p-12 text-center">
               <SearchIcon className="mx-auto mb-3 size-8 text-muted-foreground" />
               <p className="text-sm font-medium">{t("Search NEXUS")}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{t("Search by username")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("Search people, messages, channels…")}
+              </p>
             </div>
           ) : isPending ? (
             <p className="text-xs text-muted-foreground">{t("Searching…")}</p>

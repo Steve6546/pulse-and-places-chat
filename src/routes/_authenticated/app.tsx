@@ -132,7 +132,9 @@ function AppShell() {
     (friendship) => friendship.status === "pending" && friendship.recipient_id === me.id,
   ).length;
   const notificationUnread =
-    notifications.filter((notification) => !notification.read_at).length + invites.length;
+    notifications.filter(
+      (notification) => !notification.read_at && notification.type !== "server_invite",
+    ).length + invites.length;
   const activeServerId = pathname.match(/^\/app\/servers\/([^/]+)/)?.[1] ?? null;
 
   return (

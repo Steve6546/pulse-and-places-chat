@@ -298,6 +298,8 @@ const arabic: Record<string, string> = {
   "Untitled prompt": "برومبت بدون عنوان",
   "Search prompts": "بحث في البرومبتات",
   "All tags": "كل الوسوم",
+  "All prompts": "كل البرومبتات",
+  Favorites: "المفضلة",
   "Favorite prompts": "البرومبتات المفضلة",
   "Version history": "سجل الإصدارات",
   Restore: "استعادة",

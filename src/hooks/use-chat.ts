@@ -188,6 +188,7 @@ export function useInboxRealtime(userId: string | null) {
       timer = setTimeout(() => {
         void queryClient.invalidateQueries({ queryKey: ["threads"] });
         void queryClient.invalidateQueries({ queryKey: ["friendships"] });
+        void queryClient.invalidateQueries({ queryKey: ["invites"] });
         void queryClient.invalidateQueries({ queryKey: ["notifications"] });
         void queryClient.invalidateQueries({ queryKey: ["blocks"] });
         void queryClient.invalidateQueries({ queryKey: ["messages"] });
@@ -198,6 +199,21 @@ export function useInboxRealtime(userId: string | null) {
       .channel(`inbox:${userId}`, { config: { private: true } })
       .on("broadcast", { event: "changed" }, refresh)
       .on("broadcast", { event: "notification" }, refresh)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "server_invites",
+          filter: `invitee_id=eq.${userId}`,
+        },
+        refresh,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+        refresh,
+      )
       .subscribe();
     return () => {
       clearTimeout(timer);
