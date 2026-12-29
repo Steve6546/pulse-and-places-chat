@@ -230,7 +230,10 @@ export function MessageItem({
           <div
             id={`message-${message.id}`}
             className={cn(
-              "group/message relative px-3 py-0.5 transition-colors hover:bg-accent/35 sm:px-5",
+              "group/message relative mx-2 my-0.5 rounded-xl border px-2.5 py-2 transition-colors sm:mx-4",
+              isMine
+                ? "border-foreground/15 bg-foreground/[0.06] hover:bg-foreground/[0.09]"
+                : "border-border/70 bg-card/40 hover:bg-accent/40",
               !grouped && "mt-3",
             )}
           >
@@ -253,15 +256,13 @@ export function MessageItem({
             )}
             <div className="flex gap-3">
               <div className="w-9 shrink-0">
-                {!grouped ? (
-                  <button onClick={openProfile} aria-label={name}>
-                    <Avatar name={name} url={message.author?.avatar_url} size={36} rounded="full" />
-                  </button>
-                ) : (
-                  <span className="hidden pt-1 text-center text-[10px] text-muted-foreground group-hover/message:block">
-                    {formatMessageTime(message.created_at).slice(-5)}
-                  </span>
-                )}
+                <button
+                  onClick={openProfile}
+                  aria-label={name}
+                  className={cn("block rounded-full", grouped && "opacity-90")}
+                >
+                  <Avatar name={name} url={message.author?.avatar_url} size={36} rounded="full" />
+                </button>
               </div>
               <div className="min-w-0 flex-1 pe-7">
                 {!grouped && (

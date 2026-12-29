@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
+  ArrowDown,
   Hash,
   LayoutGrid,
   Lock,
@@ -107,6 +108,7 @@ export function ChatRoom({
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [showJump, setShowJump] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const scroll = useRef<HTMLDivElement>(null);
@@ -143,6 +145,11 @@ export function ChatRoom({
 
   const peerOnline = useIsOnline(peer?.id ?? "", peer?.last_seen_at);
   const onlineUsers = useOnlineUsers();
+  const lastId = visible[visible.length - 1]?.id;
+
+  useEffect(() => {
+    initial.current = false;
+  }, [roomId]);
 
   useEffect(() => {
     const element = scroll.current;
@@ -150,13 +157,21 @@ export function ChatRoom({
     if (!initial.current) {
       element.scrollTop = element.scrollHeight;
       initial.current = true;
+      setShowJump(false);
       return;
     }
+    if (!lastId) return;
     const nearBottom = element.scrollHeight - element.scrollTop - element.clientHeight < 180;
     if (nearBottom) element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
-  }, [history.messages.length, history.isPending]);
+  }, [history.isPending, lastId]);
 
-  const lastId = visible[visible.length - 1]?.id;
+  function jumpToLatest() {
+    const element = scroll.current;
+    if (!element) return;
+    element.scrollTo({ top: element.scrollHeight, behavior: "smooth" });
+    setShowJump(false);
+  }
+
   useEffect(() => {
     const latest = visible[visible.length - 1];
     if (!latest) return;
@@ -223,7 +238,7 @@ export function ChatRoom({
   const attachments = visible.flatMap((message) => message.attachments);
 
   return (
-    <section className="flex h-full min-h-0 min-w-0 flex-1 flex-col">
+    <section className="relative flex h-full min-h-0 min-w-0 flex-1 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-background px-3 sm:px-5">
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {direct && peer ? (
@@ -294,7 +309,16 @@ export function ChatRoom({
         </div>
       </header>
 
-      <div ref={scroll} className="nexus-scroll min-h-0 flex-1 overflow-y-auto pb-4">
+      <div
+        ref={scroll}
+        onScroll={() => {
+          const element = scroll.current;
+          if (element) {
+            setShowJump(element.scrollHeight - element.scrollTop - element.clientHeight > 240);
+          }
+        }}
+        className="nexus-scroll min-h-0 flex-1 overflow-y-auto pb-4"
+      >
         <div className="flex justify-center py-3">
           {history.hasOlder && (
             <Button
@@ -391,6 +415,16 @@ export function ChatRoom({
         )}
         <div className="h-2" />
       </div>
+
+      {showJump && (
+        <button
+          type="button"
+          onClick={jumpToLatest}
+          className="absolute bottom-28 start-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-[11px] font-medium text-foreground shadow-lg transition-colors hover:bg-accent"
+        >
+          <ArrowDown className="size-3.5" /> {t("Latest messages")}
+        </button>
+      )}
 
       <div className="px-3 sm:px-5">
         {typingUsers.filter((user) => user.id !== me?.id).length > 0 && (

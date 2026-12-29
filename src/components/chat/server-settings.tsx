@@ -3,16 +3,24 @@ import {
   Camera,
   Check,
   Copy,
+  Crown,
+  Hash,
+  LayoutGrid,
   MoreHorizontal,
+  Pencil,
   Plus,
+  Search,
   Shield,
   Trash2,
   UserPlus,
+  Users,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/nexus/avatar";
+import { useOnlineUsers } from "@/components/nexus/presence";
+import { ChannelDialog } from "@/components/chat/channel-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,7 +42,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { memberRolesQuery, membersQuery, rolesQuery } from "@/hooks/use-chat";
+import { channelsQuery, memberRolesQuery, membersQuery, rolesQuery } from "@/hooks/use-chat";
 import {
   assignRole,
   cancelInvite,
@@ -48,7 +56,7 @@ import {
   updateServer,
   uploadServerImage,
 } from "@/lib/chat-api";
-import type { PermissionKey, RoleRow, ServerRow } from "@/lib/nexus-types";
+import type { ChannelRow, PermissionKey, RoleRow, ServerRow } from "@/lib/nexus-types";
 import { validateAvatar } from "@/lib/message-rules";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -186,7 +194,7 @@ function RoleEditor({
   );
 }
 
-export type ServerSettingsTab = "overview" | "members" | "roles" | "invites";
+export type ServerSettingsTab = "overview" | "channels" | "members" | "roles" | "invites";
 
 export function ServerSettingsDialog({
   server,
@@ -208,6 +216,7 @@ export function ServerSettingsDialog({
   const { data: members = [] } = useQuery({ ...membersQuery(server.id), enabled: open });
   const { data: roles = [] } = useQuery({ ...rolesQuery(server.id), enabled: open });
   const { data: memberRoles = [] } = useQuery({ ...memberRolesQuery(server.id), enabled: open });
+  const { data: channels = [] } = useQuery({ ...channelsQuery(server.id), enabled: open });
   const { data: pendingInvites = [], refetch: refetchInvites } = useQuery({
     queryKey: ["pending-invites", server.id],
     queryFn: () => listPendingInvites(server.id),
@@ -223,8 +232,22 @@ export function ServerSettingsDialog({
   const [inviteName, setInviteName] = useState("");
   const [roleName, setRoleName] = useState("");
   const [roleColor, setRoleColor] = useState("#a1a1aa");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [channelOpen, setChannelOpen] = useState(false);
+  const [editChannel, setEditChannel] = useState<ChannelRow | null>(null);
   const iconInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
+  const online = useOnlineUsers();
+  const onlineCount = members.filter((member) => online.includes(member.id)).length;
+  const owner = members.find((member) => member.id === server.owner_id) ?? null;
+  const visibleMembers = members.filter((member) => {
+    const query = memberSearch.trim().toLowerCase();
+    if (!query) return true;
+    return (
+      member.username.toLowerCase().includes(query) ||
+      member.display_name.toLowerCase().includes(query)
+    );
+  });
 
   useEffect(() => {
     if (!open) return;
@@ -352,14 +375,73 @@ export function ServerSettingsDialog({
           <DialogDescription>{server.name}</DialogDescription>
         </DialogHeader>
         <Tabs key={initialTab} defaultValue={initialTab} className="flex min-h-0 flex-1 flex-col">
-          <TabsList className="grid w-full shrink-0 grid-cols-4">
-            <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
-            <TabsTrigger value="members">{t("Members")}</TabsTrigger>
-            <TabsTrigger value="roles">{t("Roles")}</TabsTrigger>
-            <TabsTrigger value="invites">{t("Invites")}</TabsTrigger>
+          <TabsList className="grid h-auto w-full shrink-0 grid-cols-3 gap-1 sm:grid-cols-5">
+            <TabsTrigger value="overview" className="text-[11px] sm:text-xs">
+              {t("Overview")}
+            </TabsTrigger>
+            <TabsTrigger value="channels" className="text-[11px] sm:text-xs">
+              {t("Channels")}
+            </TabsTrigger>
+            <TabsTrigger value="members" className="text-[11px] sm:text-xs">
+              {t("Members")}
+            </TabsTrigger>
+            <TabsTrigger value="roles" className="text-[11px] sm:text-xs">
+              {t("Roles")}
+            </TabsTrigger>
+            <TabsTrigger value="invites" className="text-[11px] sm:text-xs">
+              {t("Invites")}
+            </TabsTrigger>
           </TabsList>
           <div className="nexus-scroll mt-3 min-h-0 flex-1 overflow-y-auto pe-1">
-            <TabsContent value="overview">
+            <TabsContent value="overview" className="space-y-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="rounded-xl border border-border bg-card p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {t("Members")}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold">{members.length}</p>
+                  <p className="text-[10px] text-muted-foreground">
+                    {onlineCount} {t("Online")}
+                  </p>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {t("Channels")}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold">{channels.length}</p>
+                  <p className="text-[10px] text-muted-foreground">{t("All channels")}</p>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {t("Roles")}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold">{roles.length}</p>
+                  <p className="text-[10px] text-muted-foreground">{t("Permissions")}</p>
+                </div>
+                <div className="rounded-xl border border-border bg-card p-3">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {t("Invites")}
+                  </p>
+                  <p className="mt-1 text-xl font-semibold">{pendingInvites.length}</p>
+                  <p className="text-[10px] text-muted-foreground">{t("Pending")}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 rounded-xl border border-border bg-card p-3">
+                <Crown className="size-4 text-muted-foreground" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                    {t("Owner")}
+                  </p>
+                  <p className="truncate text-sm font-medium">
+                    {owner?.display_name || owner?.username || "—"}
+                  </p>
+                </div>
+                {isOwner && (
+                  <span className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground">
+                    {t("Owner tools")}
+                  </span>
+                )}
+              </div>
               <form onSubmit={onOverview} className="grid gap-4">
                 <div className="relative overflow-hidden rounded-xl border border-border bg-panel">
                   <button
@@ -474,7 +556,99 @@ export function ServerSettingsDialog({
               </form>
             </TabsContent>
 
+            <TabsContent value="channels" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {channels.length} {t("Channels")}
+                </p>
+                {canManage && (
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setEditChannel(null);
+                      setChannelOpen(true);
+                    }}
+                  >
+                    <Plus className="size-4" /> {t("New channel")}
+                  </Button>
+                )}
+              </div>
+              {channels.length === 0 && (
+                <p className="py-8 text-center text-sm text-muted-foreground">
+                  {t("No channels yet")}
+                </p>
+              )}
+              {channels.map((channel) => (
+                <div
+                  key={channel.id}
+                  className="flex items-center gap-3 rounded-xl border border-border bg-card p-2.5"
+                >
+                  <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-elevated text-muted-foreground">
+                    {channel.kind === "kanban" ? (
+                      <LayoutGrid className="size-4" />
+                    ) : (
+                      <Hash className="size-4" />
+                    )}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">{channel.name}</p>
+                    <p className="truncate text-[10px] text-muted-foreground">
+                      {channel.topic ||
+                        (channel.is_private ? t("Private channel") : t("Text channel"))}
+                    </p>
+                  </div>
+                  {channel.is_private && <Shield className="size-3.5 text-muted-foreground" />}
+                  {canManage && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="size-8"
+                      onClick={() => {
+                        setEditChannel(channel);
+                        setChannelOpen(true);
+                      }}
+                      aria-label={t("Edit channel")}
+                    >
+                      <Pencil className="size-3.5" />
+                    </Button>
+                  )}
+                </div>
+              ))}
+              <ChannelDialog
+                serverId={server.id}
+                open={channelOpen}
+                onOpenChange={(next) => {
+                  setChannelOpen(next);
+                  if (!next) setEditChannel(null);
+                }}
+                position={channels.length}
+                channel={editChannel}
+                onDeleted={() => {
+                  void queryClient.invalidateQueries({ queryKey: ["channels", server.id] });
+                }}
+              />
+            </TabsContent>
+
             <TabsContent value="members" className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  {members.length} {t("Members")} · {onlineCount} {t("Online")}
+                </p>
+                {owner && (
+                  <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
+                    <Crown className="size-3" /> {owner.display_name || owner.username}
+                  </span>
+                )}
+              </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto size-3.5 text-muted-foreground" />
+                <Input
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder={t("Search members")}
+                  className="h-9 ps-8 text-xs"
+                />
+              </div>
               <form
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -492,7 +666,10 @@ export function ServerSettingsDialog({
                   <UserPlus className="size-4" /> {t("Invite")}
                 </Button>
               </form>
-              {members.map((member) => {
+              {visibleMembers.length === 0 && (
+                <p className="py-6 text-center text-xs text-muted-foreground">{t("No results")}</p>
+              )}
+              {visibleMembers.map((member) => {
                 const rolesForMember = memberRoles.filter((row) => row.user_id === member.id);
                 return (
                   <div
@@ -504,7 +681,7 @@ export function ServerSettingsDialog({
                       url={member.avatar_url}
                       size={36}
                       showPresence
-                      online={Date.now() - new Date(member.last_seen_at).getTime() < 3 * 60 * 1000}
+                      online={online.includes(member.id)}
                     />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-medium">
@@ -514,6 +691,9 @@ export function ServerSettingsDialog({
                             {t("Owner")}
                           </span>
                         )}
+                      </p>
+                      <p className="truncate text-[10px] text-muted-foreground" dir="ltr">
+                        @{member.username}
                       </p>
                       <div className="mt-0.5 flex flex-wrap gap-1">
                         {rolesForMember.map((row) => (
@@ -577,6 +757,29 @@ export function ServerSettingsDialog({
             </TabsContent>
 
             <TabsContent value="roles" className="space-y-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  {t("Permissions")}
+                </span>
+                {canManage &&
+                  [
+                    { name: "Admin", color: "#d4d4d8" },
+                    { name: "Moderator", color: "#a1a1aa" },
+                    { name: "Member", color: "#71717a" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      className="rounded-full border border-border px-2 py-0.5 text-[10px] text-muted-foreground hover:border-foreground/30 hover:text-foreground"
+                      onClick={() => {
+                        setRoleName(preset.name);
+                        setRoleColor(preset.color);
+                      }}
+                    >
+                      {preset.name}
+                    </button>
+                  ))}
+              </div>
               {canManage && (
                 <form
                   onSubmit={(event) => {
