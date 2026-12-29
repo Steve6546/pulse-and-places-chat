@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Context,
   type ReactNode,
 } from "react";
 
@@ -443,7 +444,12 @@ type I18nValue = {
   t: (key: string, vars?: Record<string, string | number>) => string;
 };
 
-const I18nContext = createContext<I18nValue | null>(null);
+// Route chunks and hot updates can evaluate this module more than once.
+// Share only the context identity; language state stays inside each provider.
+const contextRegistry = globalThis as typeof globalThis & {
+  __nexusI18nContext?: Context<I18nValue | null>;
+};
+const I18nContext = (contextRegistry.__nexusI18nContext ??= createContext<I18nValue | null>(null));
 
 function readStoredLanguage(): Language {
   if (typeof window === "undefined") return "ar";
