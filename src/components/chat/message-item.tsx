@@ -8,10 +8,10 @@ import {
   Download,
   Info,
   Link2,
+  MoreHorizontal,
   Pencil,
   Pin,
   PinOff,
-  SmilePlus,
   Trash2,
   UserRound,
   Bookmark,
@@ -34,7 +34,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { getMessageChunk, getMessageText } from "@/lib/chat-api";
 import { copyToClipboard } from "@/lib/message-composer";
 import type { Message } from "@/lib/nexus-types";
@@ -183,7 +189,6 @@ export function MessageItem({
   const [fullOpen, setFullOpen] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [reactionOpen, setReactionOpen] = useState(false);
   const name = message.author?.display_name || message.author?.username || t("Unknown");
   const long = message.content_length > message.content.length || message.content.length > 1200;
   const preview =
@@ -227,7 +232,6 @@ export function MessageItem({
             className={cn(
               "group/message relative px-3 py-0.5 transition-colors hover:bg-accent/35 sm:px-5",
               !grouped && "mt-3",
-              isMine && "bg-foreground/[0.025]",
             )}
           >
             {message.reply_to_id && (
@@ -259,7 +263,7 @@ export function MessageItem({
                   </span>
                 )}
               </div>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 pe-7">
                 {!grouped && (
                   <div className="flex flex-wrap items-center gap-2">
                     <button onClick={openProfile} className="text-sm font-semibold hover:underline">
@@ -333,59 +337,70 @@ export function MessageItem({
               </div>
             </div>
 
-            <div className="absolute -top-3 start-2 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-card p-0.5 shadow-lg group-hover/message:flex">
-              <ToolbarButton label={t("Reply")} onClick={() => onReply(message)}>
-                <CornerUpLeft className="size-3.5" />
-              </ToolbarButton>
-              <Popover open={reactionOpen} onOpenChange={setReactionOpen}>
-                <PopoverTrigger asChild>
-                  <button
-                    className="grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
-                    aria-label={t("Add reaction")}
-                  >
-                    <SmilePlus className="size-3.5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-1.5" align="end">
-                  <div className="flex gap-0.5">
-                    {REACTIONS.map((emoji) => (
-                      <button
-                        key={emoji}
-                        className="grid size-8 place-items-center rounded-md text-lg hover:bg-accent"
-                        onClick={() => {
-                          onReact(message, emoji);
-                          setReactionOpen(false);
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </PopoverContent>
-              </Popover>
-              <ToolbarButton label={t("Copy")} onClick={() => void copyFull()}>
-                <Copy className="size-3.5" />
-              </ToolbarButton>
-              <ToolbarButton label={t("Save message")} onClick={() => onSave(message)}>
-                <Bookmark className="size-3.5" />
-              </ToolbarButton>
-              <ToolbarButton
-                label={message.pinned_at ? t("Unpin") : t("Pin")}
-                onClick={() => onPin(message)}
-              >
-                {message.pinned_at ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
-              </ToolbarButton>
-              {isMine && (
-                <ToolbarButton label={t("Edit")} onClick={() => onEdit(message)}>
-                  <Pencil className="size-3.5" />
-                </ToolbarButton>
-              )}
-              {(isMine || canManage) && (
-                <ToolbarButton label={t("Delete")} danger onClick={() => setDeleteOpen(true)}>
-                  <Trash2 className="size-3.5" />
-                </ToolbarButton>
-              )}
-            </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("Message actions")}
+                  className="absolute end-1 top-1 z-10 grid size-7 place-items-center rounded-md text-muted-foreground/45 transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground"
+                >
+                  <MoreHorizontal className="size-4" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-60">
+                <div className="grid grid-cols-8 gap-0.5 p-1">
+                  {REACTIONS.map((emoji) => (
+                    <DropdownMenuItem
+                      key={emoji}
+                      className="justify-center px-0 py-1 text-base"
+                      onSelect={() => onReact(message, emoji)}
+                    >
+                      {emoji}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => onReply(message)}>
+                  <CornerUpLeft className="size-4" /> {t("Reply")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyFull()}>
+                  <Copy className="size-4" /> {t("Copy text")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => void copyLink()}>
+                  <Link2 className="size-4" /> {t("Copy link")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onSave(message)}>
+                  <Bookmark className="size-4" /> {t("Save message")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => onPin(message)}>
+                  {message.pinned_at ? <PinOff className="size-4" /> : <Pin className="size-4" />}
+                  {message.pinned_at ? t("Unpin") : t("Pin")}
+                </DropdownMenuItem>
+                {isMine && (
+                  <DropdownMenuItem onSelect={() => onEdit(message)}>
+                    <Pencil className="size-4" /> {t("Edit")}
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={openProfile}>
+                  <UserRound className="size-4" /> {t("View profile")}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => setInfoOpen(true)}>
+                  <Info className="size-4" /> {t("Message info")}
+                </DropdownMenuItem>
+                {(isMine || canManage) && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive"
+                      onSelect={() => setDeleteOpen(true)}
+                    >
+                      <Trash2 className="size-4" /> {t("Delete")}
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </ContextMenuTrigger>
         <ContextMenuContent className="w-56">
@@ -509,32 +524,5 @@ export function MessageItem({
         </DialogContent>
       </Dialog>
     </>
-  );
-}
-
-function ToolbarButton({
-  label,
-  onClick,
-  danger,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  danger?: boolean;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      onClick={onClick}
-      className={cn(
-        "grid size-7 place-items-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground",
-        danger && "hover:text-destructive",
-      )}
-    >
-      {children}
-    </button>
   );
 }

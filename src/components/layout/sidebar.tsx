@@ -18,7 +18,6 @@ import {
   Search,
   Settings,
   Shield,
-  Sparkles,
   Star,
   Tag,
   Trash2,
@@ -31,7 +30,7 @@ import { toast } from "sonner";
 import { Avatar } from "@/components/nexus/avatar";
 import { useIsOnline, useOnlineUsers } from "@/components/nexus/presence";
 import { ChannelDialog } from "@/components/chat/channel-dialog";
-import { ServerSettingsDialog } from "@/components/chat/server-settings";
+import { ServerSettingsDialog, type ServerSettingsTab } from "@/components/chat/server-settings";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -147,20 +146,7 @@ function HomeSidebar({
 }) {
   const t = useT();
   return (
-    <SidebarShell
-      title="NEXUS"
-      subtitle={me.display_name || me.username}
-      onClose={onClose}
-      action={
-        <Link
-          to="/app/settings"
-          className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label={t("Settings")}
-        >
-          <Settings className="size-4" />
-        </Link>
-      }
-    >
+    <SidebarShell title="NEXUS" subtitle={me.display_name || me.username} onClose={onClose}>
       <div className="space-y-1 p-2">
         <NavItem to="/app" icon={Home} label={t("Home")} active={pathname === "/app"} />
         <NavItem
@@ -201,48 +187,6 @@ function HomeSidebar({
           label={t("Search")}
           active={pathname.startsWith("/app/search")}
         />
-        <NavItem
-          to="/app/settings"
-          icon={Settings}
-          label={t("Settings")}
-          active={pathname.startsWith("/app/settings")}
-        />
-      </div>
-      <div className="mx-3 mt-4 rounded-xl border border-border bg-card p-3">
-        <div className="flex items-center gap-2 text-xs font-medium">
-          <Sparkles className="size-4" /> {t("The calm workspace for builders")}
-        </div>
-        <p className="mt-1.5 text-[11px] leading-5 text-muted-foreground">
-          {t("Search people, messages, channels…")}
-        </p>
-        <Link
-          to="/app/search"
-          className="mt-3 flex items-center gap-2 rounded-lg border border-border bg-panel px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <Search className="size-3.5" /> {t("Search NEXUS")}
-        </Link>
-      </div>
-      <div className="mx-3 mt-3 flex items-center gap-2 rounded-xl border border-border bg-card p-2.5">
-        <Avatar
-          name={me.display_name || me.username}
-          url={me.avatar_url}
-          size={32}
-          showPresence
-          online
-        />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-medium">{me.display_name || me.username}</p>
-          <p className="truncate text-[10px] text-muted-foreground" dir="ltr">
-            @{me.username}
-          </p>
-        </div>
-        <Link
-          to="/app/u/$userId"
-          params={{ userId: me.id }}
-          className="text-[10px] text-muted-foreground hover:text-foreground"
-        >
-          {t("Profile")}
-        </Link>
       </div>
     </SidebarShell>
   );
@@ -314,15 +258,6 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
       title={t("Messages")}
       subtitle={unread ? `${unread} ${t("Unread")}` : t("Direct messages")}
       onClose={onClose}
-      action={
-        <Link
-          to="/app/friends"
-          className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label={t("Friends")}
-        >
-          <UserPlus className="size-4" />
-        </Link>
-      }
     >
       <div className="sticky top-0 z-10 bg-panel p-2">
         <div className="relative">
@@ -330,7 +265,7 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
           <Input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("Search messages")}
+            placeholder={t("Search people or messages")}
             className="h-9 bg-card ps-8 text-xs"
           />
         </div>
@@ -339,13 +274,17 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
         {filtered.length === 0 && (
           <div className="px-3 py-10 text-center">
             <MessageSquare className="mx-auto mb-2 size-6 text-muted-foreground" />
-            <p className="text-xs text-muted-foreground">{t("No conversations yet")}</p>
-            <Link
-              to="/app/friends"
-              className="mt-2 inline-block text-xs font-medium text-foreground underline underline-offset-4"
-            >
-              {t("Start a chat from your friends list")}
-            </Link>
+            <p className="text-xs text-muted-foreground">
+              {query.trim() ? t("No results") : t("No conversations yet")}
+            </p>
+            {!query.trim() && (
+              <Link
+                to="/app/friends"
+                className="mt-2 inline-block text-xs font-medium text-foreground underline underline-offset-4"
+              >
+                {t("Start a chat from your friends list")}
+              </Link>
+            )}
           </div>
         )}
         {filtered.map((thread) => {
@@ -453,12 +392,10 @@ function FriendsSidebar({ pathname, onClose }: { pathname: string; onClose: () =
         <NavItem
           to="/app/friends"
           icon={Users}
-          label={t("All")}
+          label={t("All friends")}
           active={pathname === "/app/friends"}
         />
-        <NavItem to="/app/messages" icon={MessageSquare} label={t("Messages")} active={false} />
         <NavItem to="/app/search" icon={Search} label={t("Find people")} active={false} />
-        <NavItem to="/app/settings" icon={Shield} label={t("Privacy")} active={false} />
       </div>
     </SidebarShell>
   );
@@ -488,14 +425,18 @@ function ServerSidebar({
   });
   const [channelOpen, setChannelOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<ServerSettingsTab>("overview");
   const [confirmLeave, setConfirmLeave] = useState(false);
+
+  function openSettings(tab: ServerSettingsTab) {
+    setSettingsTab(tab);
+    setSettingsOpen(true);
+  }
 
   const unreadMap = new Map((unread ?? []).map((row) => [row.channelId, row.unread]));
   const canManage = Boolean(permissions?.manage_channels);
   const isOwner = Boolean(server && me && server.owner_id === me.id);
   const activeChannelId = pathname.split("/")[4] ?? null;
-  const textChannels = (channels ?? []).filter((channel) => channel.kind !== "kanban");
-  const boards = (channels ?? []).filter((channel) => channel.kind === "kanban");
 
   async function onLeave() {
     if (!server) return;
@@ -537,11 +478,11 @@ function ServerSidebar({
             >
               <Copy className="size-4" /> {t("Copy link")}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+            <DropdownMenuItem onSelect={() => openSettings("members")}>
               <UserPlus className="size-4" /> {t("Invite by username")}
             </DropdownMenuItem>
             {canManage && (
-              <DropdownMenuItem onSelect={() => setSettingsOpen(true)}>
+              <DropdownMenuItem onSelect={() => openSettings("overview")}>
                 <Settings className="size-4" /> {t("Server settings")}
               </DropdownMenuItem>
             )}
@@ -572,10 +513,10 @@ function ServerSidebar({
             </button>
           )}
         </div>
-        {textChannels.length === 0 && (
+        {(channels ?? []).length === 0 && (
           <p className="px-2 py-2 text-[11px] text-muted-foreground">{t("No channels yet")}</p>
         )}
-        {textChannels.map((channel) => (
+        {(channels ?? []).map((channel) => (
           <Link
             key={channel.id}
             to="/app/servers/$serverId/$channelId"
@@ -586,7 +527,11 @@ function ServerSidebar({
               activeChannelId === channel.id && "bg-accent text-foreground",
             )}
           >
-            <Hash className="size-4 shrink-0 opacity-70" />
+            {channel.kind === "kanban" ? (
+              <LayoutGrid className="size-4 shrink-0 opacity-70" />
+            ) : (
+              <Hash className="size-4 shrink-0 opacity-70" />
+            )}
             <span className="min-w-0 flex-1 truncate">{channel.name}</span>
             {channel.is_private && <Shield className="size-3 shrink-0 opacity-60" />}
             {(unreadMap.get(channel.id) ?? 0) > 0 && (
@@ -596,42 +541,12 @@ function ServerSidebar({
             )}
           </Link>
         ))}
-
-        <div className="mt-3 flex items-center justify-between px-1 pb-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("Kanban")}
-          </span>
-          {canManage && (
-            <button
-              className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              onClick={() => setChannelOpen(true)}
-              aria-label={t("Create channel")}
-            >
-              <Plus className="size-3.5" />
-            </button>
-          )}
-        </div>
-        {boards.map((channel) => (
-          <Link
-            key={channel.id}
-            to="/app/servers/$serverId/$channelId"
-            params={{ serverId, channelId: channel.id }}
-            onClick={onClose}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground",
-              activeChannelId === channel.id && "bg-accent text-foreground",
-            )}
-          >
-            <LayoutGrid className="size-4 shrink-0 opacity-70" />
-            <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-          </Link>
-        ))}
       </div>
 
       <div className="mt-auto border-t border-border p-2">
         <button
           className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
-          onClick={() => setSettingsOpen(true)}
+          onClick={() => openSettings("members")}
         >
           <Users className="size-4" /> {members?.length ?? 0} {t("Members")}
           <MoreHorizontal className="ms-auto size-4" />
@@ -643,6 +558,7 @@ function ServerSidebar({
             onOpenChange={setSettingsOpen}
             canManage={canManage}
             isOwner={isOwner}
+            initialTab={settingsTab}
           />
         )}
         {server && (
@@ -817,7 +733,6 @@ export function SidebarRouter({
         pathname={pathname}
         onClose={onClose}
         items={[
-          { to: "/app/saved", icon: Bookmark, label: t("All messages") },
           { to: "/app/prompts", icon: BookOpen, label: t("Prompts") },
           { to: "/app/files", icon: Folder, label: t("Files") },
         ]}
@@ -833,7 +748,6 @@ export function SidebarRouter({
         onClose={onClose}
         items={[
           { to: "/app/files", icon: Files, label: t("All files") },
-          { to: "/app/files", icon: MessageSquare, label: t("Images") },
           { to: "/app/saved", icon: Bookmark, label: t("Saved messages") },
         ]}
       />
@@ -847,7 +761,6 @@ export function SidebarRouter({
         pathname={pathname}
         onClose={onClose}
         items={[
-          { to: "/app/settings", icon: Settings, label: t("Account") },
           { to: "/app/friends", icon: Users, label: t("Friends") },
           { to: "/app/saved", icon: Bookmark, label: t("Saved") },
         ]}
@@ -862,7 +775,6 @@ export function SidebarRouter({
         pathname={pathname}
         onClose={onClose}
         items={[
-          { to: "/app/search", icon: Search, label: t("All") },
           { to: "/app/friends", icon: Users, label: t("People") },
           { to: "/app/prompts", icon: BookOpen, label: t("Prompts") },
           { to: "/app/files", icon: Files, label: t("Files") },

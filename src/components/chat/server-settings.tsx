@@ -186,18 +186,22 @@ function RoleEditor({
   );
 }
 
+export type ServerSettingsTab = "overview" | "members" | "roles" | "invites";
+
 export function ServerSettingsDialog({
   server,
   open,
   onOpenChange,
   canManage,
   isOwner,
+  initialTab = "overview",
 }: {
   server: ServerRow;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   canManage: boolean;
   isOwner: boolean;
+  initialTab?: ServerSettingsTab;
 }) {
   const t = useT();
   const queryClient = useQueryClient();
@@ -347,7 +351,7 @@ export function ServerSettingsDialog({
           <DialogTitle>{t("Server settings")}</DialogTitle>
           <DialogDescription>{server.name}</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue="overview" className="flex min-h-0 flex-1 flex-col">
+        <Tabs key={initialTab} defaultValue={initialTab} className="flex min-h-0 flex-1 flex-col">
           <TabsList className="grid w-full shrink-0 grid-cols-4">
             <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
             <TabsTrigger value="members">{t("Members")}</TabsTrigger>
