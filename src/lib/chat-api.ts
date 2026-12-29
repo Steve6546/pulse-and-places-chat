@@ -1,8 +1,5 @@
 // Service layer: every database, storage and RPC call for NEXUS lives here.
-import { supabase as liveClient } from "@/integrations/supabase/client";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { NexusDatabase } from "@/lib/nexus-schema";
-import type { Json } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/supabase/client";
 import type {
   Attachment,
   Author,
@@ -29,10 +26,6 @@ import type {
   ServerMember,
   ServerRow,
 } from "@/lib/nexus-types";
-
-// Keep the generated client/session intact; optional upgrade APIs have their
-// own contract and are handled by the missing-schema fallbacks below.
-const supabase = liveClient as unknown as SupabaseClient<NexusDatabase>;
 
 const SCHEMA_MISSING =
   /does not exist|Could not find the table|schema cache|PGRST20[0-9]|is not a function|function .* not found/i;
@@ -417,7 +410,7 @@ export async function createRole(
 ): Promise<RoleRow> {
   const { data, error } = await supabase
     .from("server_roles")
-    .insert({ server_id: serverId, name, color, permissions: permissions as Json, position: 50 })
+    .insert({ server_id: serverId, name, color, permissions, position: 50 })
     .select()
     .single();
   fail(error);
@@ -429,10 +422,10 @@ export async function updateRole(
   roleId: string,
   input: { name?: string; color?: string; permissions?: RolePermissions },
 ): Promise<void> {
-  const payload: { name?: string; color?: string; permissions?: Json } = {};
+  const payload: { name?: string; color?: string; permissions?: RolePermissions } = {};
   if (input.name !== undefined) payload.name = input.name;
   if (input.color !== undefined) payload.color = input.color;
-  if (input.permissions !== undefined) payload.permissions = input.permissions as Json;
+  if (input.permissions !== undefined) payload.permissions = input.permissions;
   const { error } = await supabase.from("server_roles").update(payload).eq("id", roleId);
   fail(error);
 }

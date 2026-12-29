@@ -1,4 +1,4 @@
-import type { NexusTables as Tables } from "@/lib/nexus-schema";
+import type { Tables } from "@/integrations/supabase/types";
 
 export type ProfileRow = Tables<"profiles">;
 export type ServerRow = Tables<"servers">;
