@@ -2,12 +2,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
   Menu,
+  ChevronDown,
+  ChevronRight,
   Copy,
   Hash,
   LayoutGrid,
+  Link2,
   LogOut,
   MessageSquare,
   MoreHorizontal,
+  Pencil,
   Pin,
   Plus,
   Search,
@@ -17,6 +21,7 @@ import {
   UserPlus,
   Users,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -50,6 +55,7 @@ import {
   searchPeople,
 } from "@/lib/chat-api";
 import { formatMessageTime } from "@/lib/format";
+import type { ChannelRow } from "@/lib/nexus-types";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -59,16 +65,35 @@ function SidebarShell({
   action,
   onClose,
   children,
+  coverUrl,
+  iconUrl,
 }: {
   title: string;
   subtitle?: string | undefined;
   action?: React.ReactNode;
   onClose: () => void;
   children: React.ReactNode;
+  coverUrl?: string | null | undefined;
+  iconUrl?: string | null | undefined;
 }) {
   return (
     <aside className="app-sidebar flex h-full min-h-0 w-full flex-col border-e border-border bg-panel">
+      {coverUrl && (
+        <div className="relative h-20 shrink-0 overflow-hidden border-b border-border bg-elevated">
+          <img src={coverUrl} alt="" className="size-full object-cover opacity-80" />
+          <div className="absolute inset-0 bg-gradient-to-t from-panel via-panel/30 to-transparent" />
+        </div>
+      )}
       <div className="flex h-14 shrink-0 items-center gap-2 border-b border-border px-3">
+        {iconUrl && (
+          <Avatar
+            name={title}
+            url={iconUrl}
+            size={34}
+            rounded="xl"
+            className={cn("border border-border", coverUrl && "-mt-7 ring-2 ring-panel")}
+          />
+        )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">{title}</p>
           {subtitle && <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>}
@@ -302,19 +327,63 @@ function ServerSidebar({
     enabled: Boolean(server?.owner_id),
   });
   const [channelOpen, setChannelOpen] = useState(false);
+  const [editChannel, setEditChannel] = useState<ChannelRow | null>(null);
+  const [channelDefaults, setChannelDefaults] = useState<{
+    kind: "text" | "kanban";
+    isPrivate: boolean;
+  }>({ kind: "text", isPrivate: false });
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<ServerSettingsTab>("overview");
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const online = useOnlineUsers();
 
   function openSettings(tab: ServerSettingsTab) {
     setSettingsTab(tab);
     setSettingsOpen(true);
   }
 
+  function openChannelDialog(
+    channel: ChannelRow | null,
+    defaults: { kind: "text" | "kanban"; isPrivate: boolean } = {
+      kind: "text",
+      isPrivate: false,
+    },
+  ) {
+    setEditChannel(channel);
+    setChannelDefaults(defaults);
+    setChannelOpen(true);
+  }
+
+  function onChannelOpenChange(open: boolean) {
+    setChannelOpen(open);
+    if (!open) setEditChannel(null);
+  }
+
+  async function copyChannelLink(channel: ChannelRow) {
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/app/servers/${serverId}/${channel.id}`,
+      );
+      toast.success(t("Copied"));
+    } catch {
+      toast.error(t("Could not copy"));
+    }
+  }
+
   const unreadMap = new Map((unread ?? []).map((row) => [row.channelId, row.unread]));
   const canManage = Boolean(permissions?.manage_channels);
   const isOwner = Boolean(server && me && server.owner_id === me.id);
   const activeChannelId = pathname.split("/")[4] ?? null;
+  const allChannels = channels ?? [];
+  const textChannels = allChannels.filter(
+    (channel) => channel.kind !== "kanban" && !channel.is_private,
+  );
+  const boardChannels = allChannels.filter(
+    (channel) => channel.kind === "kanban" && !channel.is_private,
+  );
+  const privateChannels = allChannels.filter((channel) => channel.is_private);
+  const onlineCount = (members ?? []).filter((member) => online.includes(member.id)).length;
 
   async function onLeave() {
     if (!server) return;
@@ -330,10 +399,109 @@ function ServerSidebar({
     }
   }
 
+  function renderChannel(channel: ChannelRow) {
+    const active = activeChannelId === channel.id;
+    const unreadCount = unreadMap.get(channel.id) ?? 0;
+    return (
+      <div key={channel.id} className="group/channel relative">
+        <Link
+          to="/app/servers/$serverId/$channelId"
+          params={{ serverId, channelId: channel.id }}
+          onClick={onClose}
+          className={cn(
+            "flex items-center gap-2 rounded-lg py-1.5 pe-7 ps-2 text-sm text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground",
+            active && "bg-accent text-foreground",
+          )}
+        >
+          {channel.kind === "kanban" ? (
+            <LayoutGrid className="size-4 shrink-0 opacity-70" />
+          ) : (
+            <Hash className="size-4 shrink-0 opacity-70" />
+          )}
+          <span className="min-w-0 flex-1 truncate">{channel.name}</span>
+          {channel.is_private && <Shield className="size-3 shrink-0 opacity-60" />}
+          {unreadCount > 0 && (
+            <span className="grid min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background">
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </span>
+          )}
+        </Link>
+        {canManage && (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                className="absolute end-0.5 top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-accent hover:text-foreground focus-visible:opacity-100 group-hover/channel:opacity-100"
+                aria-label={t("Channel actions")}
+              >
+                <MoreHorizontal className="size-3.5" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onSelect={() => openChannelDialog(channel)}>
+                <Pencil className="size-4" /> {t("Edit channel")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => void copyChannelLink(channel)}>
+                <Link2 className="size-4" /> {t("Copy link")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+    );
+  }
+
+  function renderSection(
+    key: string,
+    label: string,
+    Icon: LucideIcon,
+    list: ChannelRow[],
+    defaults: { kind: "text" | "kanban"; isPrivate: boolean },
+  ) {
+    const isCollapsed = collapsed[key] === true;
+    return (
+      <div className="mb-1">
+        <div className="flex items-center gap-1 px-2 pt-2">
+          <button
+            type="button"
+            onClick={() => setCollapsed((current) => ({ ...current, [key]: !isCollapsed }))}
+            className="flex min-w-0 flex-1 items-center gap-1 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
+          >
+            {isCollapsed ? <ChevronRight className="size-3" /> : <ChevronDown className="size-3" />}
+            <Icon className="size-3" />
+            <span className="truncate">{label}</span>
+            <span className="text-muted-foreground/50">{list.length}</span>
+          </button>
+          {canManage && (
+            <button
+              className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
+              onClick={() => openChannelDialog(null, defaults)}
+              aria-label={t("Create channel")}
+            >
+              <Plus className="size-3.5" />
+            </button>
+          )}
+        </div>
+        {!isCollapsed && (
+          <div className="mt-0.5 space-y-0.5">
+            {list.length === 0 ? (
+              <p className="px-2 py-1 text-[11px] text-muted-foreground/70">
+                {t("No channels yet")}
+              </p>
+            ) : (
+              list.map(renderChannel)
+            )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <SidebarShell
       title={server?.name ?? "…"}
-      subtitle={server?.description || t("No description")}
+      subtitle={`${members?.length ?? 0} ${t("Members")} · ${onlineCount} ${t("Online")}`}
+      coverUrl={server?.banner_url}
+      iconUrl={server?.icon_url}
       onClose={onClose}
       action={
         <DropdownMenu>
@@ -364,6 +532,11 @@ function ServerSidebar({
                 <Settings className="size-4" /> {t("Server settings")}
               </DropdownMenuItem>
             )}
+            {canManage && (
+              <DropdownMenuItem onSelect={() => openSettings("channels")}>
+                <Hash className="size-4" /> {t("Channels")}
+              </DropdownMenuItem>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"
@@ -376,49 +549,42 @@ function ServerSidebar({
         </DropdownMenu>
       }
     >
-      <div className="px-2 pb-2 pt-3">
-        <div className="flex items-center justify-between px-1 pb-1">
-          <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            {t("Channels")}
-          </span>
+      <div className="px-1.5 pb-3 pt-1">
+        {server?.description && (
+          <p className="mx-2 mt-2 line-clamp-2 text-[11px] text-muted-foreground">
+            {server.description}
+          </p>
+        )}
+        <div className="mx-2 mt-2 flex gap-1">
+          <button
+            type="button"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card/50 px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+            onClick={() => openSettings("members")}
+          >
+            <UserPlus className="size-3.5" /> {t("Invite")}
+          </button>
           {canManage && (
             <button
-              className="rounded p-0.5 text-muted-foreground hover:bg-accent hover:text-foreground"
-              onClick={() => setChannelOpen(true)}
-              aria-label={t("Create channel")}
+              type="button"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-border bg-card/50 px-2 py-1.5 text-[11px] text-muted-foreground hover:bg-accent hover:text-foreground"
+              onClick={() => openSettings("overview")}
             >
-              <Plus className="size-3.5" />
+              <Settings className="size-3.5" /> {t("Settings")}
             </button>
           )}
         </div>
-        {(channels ?? []).length === 0 && (
-          <p className="px-2 py-2 text-[11px] text-muted-foreground">{t("No channels yet")}</p>
-        )}
-        {(channels ?? []).map((channel) => (
-          <Link
-            key={channel.id}
-            to="/app/servers/$serverId/$channelId"
-            params={{ serverId, channelId: channel.id }}
-            onClick={onClose}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground",
-              activeChannelId === channel.id && "bg-accent text-foreground",
-            )}
-          >
-            {channel.kind === "kanban" ? (
-              <LayoutGrid className="size-4 shrink-0 opacity-70" />
-            ) : (
-              <Hash className="size-4 shrink-0 opacity-70" />
-            )}
-            <span className="min-w-0 flex-1 truncate">{channel.name}</span>
-            {channel.is_private && <Shield className="size-3 shrink-0 opacity-60" />}
-            {(unreadMap.get(channel.id) ?? 0) > 0 && (
-              <span className="grid min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background">
-                {unreadMap.get(channel.id)}
-              </span>
-            )}
-          </Link>
-        ))}
+        {renderSection("text", t("Text channels"), Hash, textChannels, {
+          kind: "text",
+          isPrivate: false,
+        })}
+        {renderSection("boards", t("Boards"), LayoutGrid, boardChannels, {
+          kind: "kanban",
+          isPrivate: false,
+        })}
+        {renderSection("private", t("Private channels"), Shield, privateChannels, {
+          kind: "text",
+          isPrivate: true,
+        })}
       </div>
 
       <div className="mt-auto border-t border-border p-2">
@@ -427,7 +593,9 @@ function ServerSidebar({
           onClick={() => openSettings("members")}
         >
           <Users className="size-4" /> {members?.length ?? 0} {t("Members")}
-          <MoreHorizontal className="ms-auto size-4" />
+          <span className="ms-auto text-[10px] text-muted-foreground">
+            {onlineCount} {t("Online")}
+          </span>
         </button>
         {server && (
           <ServerSettingsDialog
@@ -443,8 +611,16 @@ function ServerSidebar({
           <ChannelDialog
             serverId={serverId}
             open={channelOpen}
-            onOpenChange={setChannelOpen}
-            position={channels?.length ?? 0}
+            onOpenChange={onChannelOpenChange}
+            position={allChannels.length}
+            channel={editChannel}
+            defaultKind={channelDefaults.kind}
+            defaultPrivate={channelDefaults.isPrivate}
+            onDeleted={() => {
+              if (editChannel && activeChannelId === editChannel.id) {
+                void navigate({ to: "/app/servers/$serverId", params: { serverId } });
+              }
+            }}
           />
         )}
       </div>

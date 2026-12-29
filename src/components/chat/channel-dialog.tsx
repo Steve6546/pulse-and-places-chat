@@ -38,6 +38,8 @@ export function ChannelDialog({
   onOpenChange,
   position,
   channel,
+  defaultKind = "text",
+  defaultPrivate = false,
   onDeleted,
 }: {
   serverId: string;
@@ -45,6 +47,8 @@ export function ChannelDialog({
   onOpenChange: (open: boolean) => void;
   position: number;
   channel?: ChannelRow | null;
+  defaultKind?: "text" | "kanban";
+  defaultPrivate?: boolean;
   onDeleted?: () => void;
 }) {
   const t = useT();
@@ -53,23 +57,23 @@ export function ChannelDialog({
   const [name, setName] = useState(channel?.name ?? "");
   const [topic, setTopic] = useState(channel?.topic ?? "");
   const [kind, setKind] = useState<"text" | "kanban">(
-    channel?.kind === "kanban" ? "kanban" : "text",
+    channel?.kind === "kanban" ? "kanban" : defaultKind,
   );
-  const [isPrivate, setIsPrivate] = useState(channel?.is_private ?? false);
+  const [isPrivate, setIsPrivate] = useState(channel?.is_private ?? defaultPrivate);
   const [access, setAccess] = useState<string[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setName(channel?.name ?? "");
     setTopic(channel?.topic ?? "");
-    setKind(channel?.kind === "kanban" ? "kanban" : "text");
-    setIsPrivate(channel?.is_private ?? false);
+    setKind(channel?.kind === "kanban" ? "kanban" : channel ? "text" : defaultKind);
+    setIsPrivate(channel?.is_private ?? defaultPrivate);
     if (channel) {
       void listChannelAccess(channel.id).then(setAccess);
     } else {
       setAccess([]);
     }
-  }, [open, channel]);
+  }, [open, channel, defaultKind, defaultPrivate]);
 
   const save = useMutation({
     mutationFn: async () => {
