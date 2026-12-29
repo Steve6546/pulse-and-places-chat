@@ -1,16 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import {
-  ArrowUpRight,
-  BookOpen,
-  Bookmark,
-  Files,
-  MessageSquare,
-  Plus,
-  Server,
-  Sparkles,
-  Users,
-} from "lucide-react";
+import { ArrowUpRight, BookOpen, Bookmark, MessageSquare, Plus, Users } from "lucide-react";
 import { Avatar } from "@/components/nexus/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +10,6 @@ import {
   profileQuery,
   promptsQuery,
   savedQuery,
-  serversQuery,
   threadsQuery,
 } from "@/hooks/use-chat";
 import { formatMessageTime } from "@/lib/format";
@@ -61,7 +50,6 @@ function HomePage() {
   const t = useT();
   const { data: me } = useSuspenseQuery(profileQuery());
   const { data: threads } = useSuspenseQuery(threadsQuery());
-  const { data: servers } = useSuspenseQuery(serversQuery());
   const { data: friendships } = useSuspenseQuery(friendshipsQuery());
   const { data: notifications } = useSuspenseQuery(notificationsQuery());
   const { data: prompts = [] } = useQuery(promptsQuery());
@@ -108,7 +96,7 @@ function HomePage() {
             to="/app/messages"
           />
           <Stat icon={Users} label={t("Friends")} value={friends.length} to="/app/friends" />
-          <Stat icon={Server} label={t("Servers")} value={servers.length} to="/app" />
+          <Stat icon={Bookmark} label={t("Saved messages")} value={saved.length} to="/app/saved" />
           <Stat icon={BookOpen} label={t("Prompts")} value={prompts.length} to="/app/prompts" />
         </div>
 
@@ -218,36 +206,6 @@ function HomePage() {
           </div>
 
           <aside className="space-y-4">
-            <section className="rounded-2xl border border-border bg-card p-4">
-              <h2 className="mb-3 text-sm font-semibold">{t("Quick actions")}</h2>
-              <div className="grid gap-1.5">
-                <Link
-                  to="/app/friends"
-                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
-                >
-                  <Users className="size-4" /> {t("Add friend")}
-                </Link>
-                <Link
-                  to="/app/saved"
-                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
-                >
-                  <Bookmark className="size-4" /> {t("Saved messages")} ({saved.length})
-                </Link>
-                <Link
-                  to="/app/files"
-                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
-                >
-                  <Files className="size-4" /> {t("Browse files")} ({files.length})
-                </Link>
-                <Link
-                  to="/app/search"
-                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
-                >
-                  <Sparkles className="size-4" /> {t("Search NEXUS")}
-                </Link>
-              </div>
-            </section>
-
             <section className="rounded-2xl border border-border bg-card p-4">
               <h2 className="mb-2 text-sm font-semibold">{t("Storage")}</h2>
               <p className="text-[11px] text-muted-foreground">{t("Storage used")}</p>

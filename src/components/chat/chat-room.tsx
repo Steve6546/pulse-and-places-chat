@@ -5,6 +5,7 @@ import {
   LayoutGrid,
   Lock,
   MessageSquare,
+  PanelRight,
   Pin,
   Search,
   Settings,
@@ -282,15 +283,8 @@ export function ChatRoom({
               <Search className="size-4" />
             </HeaderButton>
           )}
-          <HeaderButton
-            label={t("Pinned messages")}
-            onClick={() => setDetailsOpen(true)}
-            badge={pinned.length}
-          >
-            <Pin className="size-4" />
-          </HeaderButton>
-          <HeaderButton label={t("Members")} onClick={() => setDetailsOpen(true)}>
-            {direct ? <Users className="size-4" /> : <Users className="size-4" />}
+          <HeaderButton label={t("Details")} onClick={() => setDetailsOpen(true)}>
+            <PanelRight className="size-4" />
           </HeaderButton>
           {onManage && (
             <HeaderButton label={t("Edit channel")} onClick={onManage}>
