@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MessageSquare, Search, UserPlus } from "lucide-react";
+import { MessageSquare, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n";
 
@@ -19,15 +19,10 @@ function MessagesIndex() {
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Select a conversation or start a new one with a friend.")}
         </p>
-        <div className="mt-4 flex justify-center gap-2">
+        <div className="mt-4 flex justify-center">
           <Button asChild>
             <Link to="/app/friends">
               <UserPlus className="size-4" /> {t("Friends")}
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link to="/app/search">
-              <Search className="size-4" /> {t("Search")}
             </Link>
           </Button>
         </div>

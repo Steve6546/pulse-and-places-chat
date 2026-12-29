@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/nexus/markdown";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -534,6 +535,8 @@ function PromptsPage() {
           </Button>
         </div>
 
+        <LibraryTabs active="prompts" />
+
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <div className="relative min-w-56 flex-1">
             <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto size-3.5 text-muted-foreground" />
@@ -573,15 +576,6 @@ function PromptsPage() {
             <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground" />
             <p className="text-sm font-medium">{t("No prompts yet")}</p>
             <p className="mt-1 text-xs text-muted-foreground">{t("Write your first prompt")}</p>
-            <Button
-              className="mt-4"
-              onClick={() => {
-                setEditing(null);
-                setEditorOpen(true);
-              }}
-            >
-              <Plus className="size-4" /> {t("New prompt")}
-            </Button>
           </div>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

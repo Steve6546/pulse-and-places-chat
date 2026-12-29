@@ -1,14 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  Copy,
-  Maximize2,
-  Paperclip,
-  SendHorizontal,
-  Smile,
-  Trash2,
-  X,
-  RotateCcw,
-} from "lucide-react";
+import { Maximize2, Paperclip, SendHorizontal, Smile, Trash2, X, RotateCcw } from "lucide-react";
 import {
   useEffect,
   useRef,
@@ -34,7 +25,7 @@ import {
   uploadAttachment,
   type PendingAttachment,
 } from "@/lib/chat-api";
-import { copyToClipboard, messageLimitError, messageMetrics } from "@/lib/message-composer";
+import { messageLimitError, messageMetrics } from "@/lib/message-composer";
 import { formatBytes } from "@/components/chat/attachments";
 import type { Message } from "@/lib/nexus-types";
 import { useT } from "@/lib/i18n";
@@ -492,14 +483,6 @@ export function Composer({
           aria-label={t("Open full editor")}
         >
           <Maximize2 className="size-4" />
-        </button>
-        <button
-          className="grid size-8 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-40"
-          onClick={() => void copyToClipboard(text).then(() => toast.success(t("Copied")))}
-          disabled={!text}
-          aria-label={t("Copy text")}
-        >
-          <Copy className="size-4" />
         </button>
         <Button
           size="icon"

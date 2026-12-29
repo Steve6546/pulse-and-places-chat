@@ -136,11 +136,16 @@ function AppShell() {
       (notification) => !notification.read_at && notification.type !== "server_invite",
     ).length + invites.length;
   const activeServerId = pathname.match(/^\/app\/servers\/([^/]+)/)?.[1] ?? null;
+  const hasSidebar = pathname.startsWith("/app/messages") || pathname.startsWith("/app/servers");
 
   return (
     <PresenceProvider me={{ id: me.id, name: me.display_name || me.username }}>
       <TooltipProvider delayDuration={200}>
-        <div className="app-grid" data-drawer={drawer ? "true" : "false"}>
+        <div
+          className="app-grid"
+          data-drawer={drawer ? "true" : "false"}
+          data-sidebar={hasSidebar ? "true" : "false"}
+        >
           <NavRail
             servers={servers}
             me={me}
@@ -150,14 +155,7 @@ function AppShell() {
             friendRequests={friendRequests}
             notificationUnread={notificationUnread}
           />
-          <SidebarRouter
-            pathname={pathname}
-            me={me}
-            servers={servers}
-            dmUnread={dmUnread}
-            friendRequests={friendRequests}
-            onClose={() => setDrawer(false)}
-          />
+          {hasSidebar && <SidebarRouter pathname={pathname} onClose={() => setDrawer(false)} />}
           <div className="flex min-h-0 min-w-0 flex-col bg-background">
             <MobileBar title={titleForPath(pathname, t)} onMenu={() => setDrawer(true)} />
             <SchemaBanner />

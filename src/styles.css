@@ -342,6 +342,10 @@
   .app-grid {
     grid-template-columns: 72px 300px minmax(0, 1fr);
   }
+
+  .app-grid[data-sidebar="false"] {
+    grid-template-columns: 72px minmax(0, 1fr);
+  }
 }
 
 @media (min-width: 1280px) {

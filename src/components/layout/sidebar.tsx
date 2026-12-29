@@ -1,14 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import {
-  BookOpen,
-  Bookmark,
   Menu,
   Copy,
-  Files,
-  Folder,
   Hash,
-  Home,
   LayoutGrid,
   LogOut,
   MessageSquare,
@@ -18,8 +13,6 @@ import {
   Search,
   Settings,
   Shield,
-  Star,
-  Tag,
   Trash2,
   UserPlus,
   Users,
@@ -28,7 +21,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/nexus/avatar";
-import { useIsOnline, useOnlineUsers } from "@/components/nexus/presence";
+import { useOnlineUsers } from "@/components/nexus/presence";
 import { ChannelDialog } from "@/components/chat/channel-dialog";
 import { ServerSettingsDialog, type ServerSettingsTab } from "@/components/chat/server-settings";
 import { Button } from "@/components/ui/button";
@@ -45,7 +38,6 @@ import {
   channelUnreadQuery,
   membersQuery,
   profileQuery,
-  promptsQuery,
   serverQuery,
   threadsQuery,
 } from "@/hooks/use-chat";
@@ -57,7 +49,6 @@ import {
   pinConversation,
   searchPeople,
 } from "@/lib/chat-api";
-import type { Profile, ServerRow } from "@/lib/nexus-types";
 import { formatMessageTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -93,102 +84,6 @@ function SidebarShell({
       </div>
       <div className="nexus-scroll min-h-0 flex-1 overflow-y-auto">{children}</div>
     </aside>
-  );
-}
-
-function NavItem({
-  to,
-  icon: Icon,
-  label,
-  active,
-  badge,
-  onClick,
-}: {
-  to: string;
-  icon: React.ElementType;
-  label: string;
-  active: boolean;
-  badge?: number;
-  onClick?: () => void;
-}) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className={cn(
-        "group flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent/70 hover:text-foreground",
-        active && "bg-accent text-foreground",
-      )}
-    >
-      <Icon className="size-4 shrink-0" />
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {badge ? (
-        <span className="rounded-full bg-foreground px-1.5 text-[10px] font-bold text-background">
-          {badge > 99 ? "99+" : badge}
-        </span>
-      ) : null}
-    </Link>
-  );
-}
-
-function HomeSidebar({
-  me,
-  pathname,
-  dmUnread,
-  friendRequests,
-  onClose,
-}: {
-  me: Profile;
-  pathname: string;
-  dmUnread: number;
-  friendRequests: number;
-  onClose: () => void;
-}) {
-  const t = useT();
-  return (
-    <SidebarShell title="NEXUS" subtitle={me.display_name || me.username} onClose={onClose}>
-      <div className="space-y-1 p-2">
-        <NavItem to="/app" icon={Home} label={t("Home")} active={pathname === "/app"} />
-        <NavItem
-          to="/app/messages"
-          icon={MessageSquare}
-          label={t("Messages")}
-          active={pathname.startsWith("/app/messages")}
-          badge={dmUnread}
-        />
-        <NavItem
-          to="/app/friends"
-          icon={Users}
-          label={t("Friends")}
-          active={pathname.startsWith("/app/friends")}
-          badge={friendRequests}
-        />
-        <NavItem
-          to="/app/prompts"
-          icon={BookOpen}
-          label={t("Prompts")}
-          active={pathname.startsWith("/app/prompts")}
-        />
-        <NavItem
-          to="/app/saved"
-          icon={Bookmark}
-          label={t("Saved")}
-          active={pathname.startsWith("/app/saved")}
-        />
-        <NavItem
-          to="/app/files"
-          icon={Files}
-          label={t("Files")}
-          active={pathname.startsWith("/app/files")}
-        />
-        <NavItem
-          to="/app/search"
-          icon={Search}
-          label={t("Search")}
-          active={pathname.startsWith("/app/search")}
-        />
-      </div>
-    </SidebarShell>
   );
 }
 
@@ -379,23 +274,6 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
             ))}
           </>
         )}
-      </div>
-    </SidebarShell>
-  );
-}
-
-function FriendsSidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
-  const t = useT();
-  return (
-    <SidebarShell title={t("Friends")} subtitle={t("Social, without the noise")} onClose={onClose}>
-      <div className="space-y-1 p-2">
-        <NavItem
-          to="/app/friends"
-          icon={Users}
-          label={t("All friends")}
-          active={pathname === "/app/friends"}
-        />
-        <NavItem to="/app/search" icon={Search} label={t("Find people")} active={false} />
       </div>
     </SidebarShell>
   );
@@ -593,125 +471,7 @@ function ServerSidebar({
   );
 }
 
-function PromptsSidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
-  const t = useT();
-  const { data: prompts } = useQuery(promptsQuery());
-  const allTags = useMemo(() => {
-    const tags = new Set<string>();
-    for (const prompt of prompts ?? []) for (const tag of prompt.tags) tags.add(tag);
-    return [...tags].sort();
-  }, [prompts]);
-
-  return (
-    <SidebarShell
-      title={t("Prompts")}
-      subtitle={`${prompts?.length ?? 0} ${t("Prompts")}`}
-      onClose={onClose}
-      action={
-        <Link
-          to="/app/prompts"
-          search={{ new: "1" }}
-          className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
-          aria-label={t("Create prompt")}
-        >
-          <Plus className="size-4" />
-        </Link>
-      }
-    >
-      <div className="space-y-0.5 p-2">
-        <Link
-          to="/app/prompts"
-          search={{}}
-          onClick={onClose}
-          className={cn(
-            "flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-accent/70",
-            pathname.startsWith("/app/prompts") && "text-foreground",
-          )}
-        >
-          <BookOpen className="size-4 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 truncate">{t("All prompts")}</span>
-        </Link>
-        <Link
-          to="/app/prompts"
-          search={{ favorite: "1" }}
-          onClick={onClose}
-          className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-        >
-          <Star className="size-4 shrink-0" />
-          <span className="min-w-0 flex-1 truncate">{t("Favorites")}</span>
-        </Link>
-      </div>
-      {allTags.length > 0 && (
-        <>
-          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t("Tags")}
-          </p>
-          <div className="space-y-0.5 px-1.5 pb-3">
-            {allTags.map((tag) => (
-              <Link
-                key={tag}
-                to="/app/prompts"
-                search={{ tag }}
-                onClick={onClose}
-                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent/70 hover:text-foreground"
-              >
-                <Tag className="size-3.5 shrink-0" />
-                <span className="min-w-0 flex-1 truncate">{tag}</span>
-              </Link>
-            ))}
-          </div>
-        </>
-      )}
-    </SidebarShell>
-  );
-}
-
-function SimpleSidebar({
-  title,
-  subtitle,
-  items,
-  pathname,
-  onClose,
-}: {
-  title: string;
-  subtitle?: string | undefined;
-  items: { to: string; icon: React.ElementType; label: string }[];
-  pathname: string;
-  onClose: () => void;
-}) {
-  return (
-    <SidebarShell title={title} subtitle={subtitle} onClose={onClose}>
-      <div className="space-y-1 p-2">
-        {items.map((item) => (
-          <NavItem
-            key={item.to + item.label}
-            to={item.to}
-            icon={item.icon}
-            label={item.label}
-            active={pathname === item.to}
-          />
-        ))}
-      </div>
-    </SidebarShell>
-  );
-}
-
-export function SidebarRouter({
-  pathname,
-  me,
-  servers,
-  dmUnread,
-  friendRequests,
-  onClose,
-}: {
-  pathname: string;
-  me: Profile;
-  servers: ServerRow[];
-  dmUnread: number;
-  friendRequests: number;
-  onClose: () => void;
-}) {
-  const t = useT();
+export function SidebarRouter({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const serverMatch = pathname.match(/^\/app\/servers\/([^/]+)/);
   if (serverMatch?.[1]) {
     return <ServerSidebar serverId={serverMatch[1]} pathname={pathname} onClose={onClose} />;
@@ -719,77 +479,5 @@ export function SidebarRouter({
   if (pathname.startsWith("/app/messages")) {
     return <DmSidebar pathname={pathname} onClose={onClose} />;
   }
-  if (pathname.startsWith("/app/friends")) {
-    return <FriendsSidebar pathname={pathname} onClose={onClose} />;
-  }
-  if (pathname.startsWith("/app/prompts")) {
-    return <PromptsSidebar pathname={pathname} onClose={onClose} />;
-  }
-  if (pathname.startsWith("/app/saved")) {
-    return (
-      <SimpleSidebar
-        title={t("Saved messages")}
-        subtitle={t("Pinned and saved messages are always protected")}
-        pathname={pathname}
-        onClose={onClose}
-        items={[
-          { to: "/app/prompts", icon: BookOpen, label: t("Prompts") },
-          { to: "/app/files", icon: Folder, label: t("Files") },
-        ]}
-      />
-    );
-  }
-  if (pathname.startsWith("/app/files")) {
-    return (
-      <SimpleSidebar
-        title={t("Files")}
-        subtitle={t("Attachments")}
-        pathname={pathname}
-        onClose={onClose}
-        items={[
-          { to: "/app/files", icon: Files, label: t("All files") },
-          { to: "/app/saved", icon: Bookmark, label: t("Saved messages") },
-        ]}
-      />
-    );
-  }
-  if (pathname.startsWith("/app/settings")) {
-    return (
-      <SimpleSidebar
-        title={t("Settings")}
-        subtitle={t("Preferences")}
-        pathname={pathname}
-        onClose={onClose}
-        items={[
-          { to: "/app/friends", icon: Users, label: t("Friends") },
-          { to: "/app/saved", icon: Bookmark, label: t("Saved") },
-        ]}
-      />
-    );
-  }
-  if (pathname.startsWith("/app/search")) {
-    return (
-      <SimpleSidebar
-        title={t("Search")}
-        subtitle={t("Search people, messages, channels…")}
-        pathname={pathname}
-        onClose={onClose}
-        items={[
-          { to: "/app/friends", icon: Users, label: t("People") },
-          { to: "/app/prompts", icon: BookOpen, label: t("Prompts") },
-          { to: "/app/files", icon: Files, label: t("Files") },
-        ]}
-      />
-    );
-  }
-  void servers;
-  return (
-    <HomeSidebar
-      me={me}
-      pathname={pathname}
-      dmUnread={dmUnread}
-      friendRequests={friendRequests}
-      onClose={onClose}
-    />
-  );
+  return null;
 }

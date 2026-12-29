@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowUpRight, BookOpen, Bookmark, MessageSquare, Plus, Users } from "lucide-react";
+import { ArrowUpRight, BookOpen, Bookmark, Files, Search, Users } from "lucide-react";
 import { Avatar } from "@/components/nexus/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,7 +56,6 @@ function HomePage() {
   const { data: saved = [] } = useQuery(savedQuery());
   const { data: files = [] } = useQuery(filesQuery());
 
-  const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
   const friends = friendships.filter((friendship) => friendship.status === "accepted");
   const recentThreads = threads.slice(0, 5);
   const recentPrompts = prompts.slice(0, 4);
@@ -81,23 +80,20 @@ function HomePage() {
               {t("Home greeting", { name: me.display_name || me.username })}
             </h1>
           </div>
-          <Button asChild className="h-9">
-            <Link to="/app/prompts" search={{}}>
-              <Plus className="size-4" /> {t("New prompt")}
-            </Link>
-          </Button>
+          <Link
+            to="/app/search"
+            aria-label={t("Search")}
+            className="grid size-9 place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          >
+            <Search className="size-4" />
+          </Link>
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-          <Stat
-            icon={MessageSquare}
-            label={t("Unread messages")}
-            value={unread}
-            to="/app/messages"
-          />
           <Stat icon={Users} label={t("Friends")} value={friends.length} to="/app/friends" />
           <Stat icon={Bookmark} label={t("Saved messages")} value={saved.length} to="/app/saved" />
           <Stat icon={BookOpen} label={t("Prompts")} value={prompts.length} to="/app/prompts" />
+          <Stat icon={Files} label={t("Files")} value={files.length} to="/app/files" />
         </div>
 
         <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">

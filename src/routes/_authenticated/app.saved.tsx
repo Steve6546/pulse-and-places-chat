@@ -4,6 +4,7 @@ import { Bookmark, Copy, FileText, Search, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Markdown } from "@/components/nexus/markdown";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -92,6 +93,8 @@ function SavedPage() {
             />
           </div>
         </div>
+
+        <LibraryTabs active="saved" />
 
         {filtered.length === 0 ? (
           <div className="mt-10 rounded-2xl border border-dashed border-border p-12 text-center">
