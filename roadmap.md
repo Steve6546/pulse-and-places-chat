@@ -1,9 +1,10 @@
 # Current work
-- [ ] Block-based redesign and profile avatar upload/account image fallback
-- [ ] Friend requests and private direct conversations
-- [ ] 100,000-word messages, bounded previews and older-message navigation
-- [ ] Security review, tests and browser verification
-- [x] Retention confirmed: preserve messages, load progressively, no automatic deletion
+- [x] Inspect repository updates #5–#8 and applied migration history
+- [x] Repair missing migration snapshot links without changing data
+- [ ] Fix and test long-message send/edit/read/save paths with consistent limits
+- [ ] Review prompt, server/channel and recent-update flows; fix confirmed regressions
+- [ ] Run type checks, tests, lint, independent review and browser verification
 
-# Later scope
-- [ ] Media in messages and reactions (not part of this request)
+# Preserved requirements
+- Keep old messages; load history progressively; never automatically delete them
+- Do not rewrite previously sent messages or existing saved records

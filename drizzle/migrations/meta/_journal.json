@@ -57,6 +57,13 @@
       "when": 1798508478295,
       "tag": "0007_bind_avatar_reads_to_relationships",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798551322952,
+      "tag": "0008_align_long_message_limits",
+      "breakpoints": true
     }
   ]
 }
