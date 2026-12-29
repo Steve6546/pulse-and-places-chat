@@ -1,5 +1,7 @@
 // Service layer: every database, storage and RPC call for NEXUS lives here.
-import { supabase } from "@/integrations/supabase/client";
+import { supabase as liveClient } from "@/integrations/supabase/client";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { NexusDatabase } from "@/lib/nexus-schema";
 import type { Json } from "@/integrations/supabase/types";
 import type {
   Attachment,
@@ -27,6 +29,10 @@ import type {
   ServerMember,
   ServerRow,
 } from "@/lib/nexus-types";
+
+// Keep the generated client/session intact; optional upgrade APIs have their
+// own contract and are handled by the missing-schema fallbacks below.
+const supabase = liveClient as unknown as SupabaseClient<NexusDatabase>;
 
 const SCHEMA_MISSING =
   /does not exist|Could not find the table|schema cache|PGRST20[0-9]|is not a function|function .* not found/i;
