@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Maximize2, Paperclip, SendHorizontal, Smile, Trash2, X, RotateCcw } from "lucide-react";
 import {
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -21,6 +22,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import {
   deleteStoredMedia,
   editMessage,
+  getMessageText,
   sendMessage,
   uploadAttachment,
   type PendingAttachment,
@@ -64,6 +66,8 @@ const EMOJIS = [
 
 const MAX_IMAGE = 10 * 1024 * 1024;
 const MAX_FILE = 25 * 1024 * 1024;
+const LOCAL_DRAFT_LIMIT = 100_000;
+const draftCache = new Map<string, string>();
 
 type Pending = {
   id: string;
@@ -120,6 +124,8 @@ export function Composer({
   const queryClient = useQueryClient();
   const [text, setText] = useState("");
   const [pending, setPending] = useState<Pending[]>([]);
+  const [bodyProgress, setBodyProgress] = useState<number | null>(null);
+  const [loadingEdit, setLoadingEdit] = useState(false);
   const [editorOpen, setEditorOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -135,8 +141,9 @@ export function Composer({
       }
       return [];
     });
+    setBodyProgress(null);
     if (!editing) {
-      setText(window.localStorage.getItem(draftKey) ?? "");
+      setText(draftCache.get(draftKey) ?? window.localStorage.getItem(draftKey) ?? "");
     }
     const timer = setTimeout(() => input.current?.focus(), 60);
     return () => clearTimeout(timer);
@@ -144,17 +151,44 @@ export function Composer({
   }, [roomId]);
 
   useEffect(() => {
-    if (editing) {
-      setText(editing.content);
-      input.current?.focus();
+    if (!editing) {
+      setLoadingEdit(false);
+      return;
     }
+    setText(editing.content);
+    input.current?.focus();
+    if (!editing.long_body) {
+      setLoadingEdit(false);
+      return;
+    }
+    let active = true;
+    setLoadingEdit(true);
+    void getMessageText(editing.id, editing.direct)
+      .then((full) => {
+        if (active) setText(full);
+      })
+      .catch(() => {
+        if (active) toast.error(t("Something went wrong"));
+      })
+      .finally(() => {
+        if (active) setLoadingEdit(false);
+      });
+    return () => {
+      active = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing?.id]);
 
   useEffect(() => {
     if (editing) return;
+    draftCache.set(draftKey, text);
     const timer = setTimeout(() => {
-      if (text) window.localStorage.setItem(draftKey, text);
-      else window.localStorage.removeItem(draftKey);
+      try {
+        if (text && text.length <= LOCAL_DRAFT_LIMIT) window.localStorage.setItem(draftKey, text);
+        else window.localStorage.removeItem(draftKey);
+      } catch {
+        // Quota errors must never discard the in-memory draft.
+      }
     }, 250);
     return () => clearTimeout(timer);
   }, [text, draftKey, editing]);
@@ -168,8 +202,11 @@ export function Composer({
     element.style.overflowY = element.scrollHeight > 240 ? "auto" : "hidden";
   }, [text]);
 
-  const metrics = messageMetrics(text);
-  const limitError = text.trim() ? messageLimitError(text) : null;
+  const metrics = useMemo(() => messageMetrics(text), [text]);
+  const limitError = useMemo(
+    () => (text.trim() ? messageLimitError(text, metrics) : null),
+    [text, metrics],
+  );
   const uploading = pending.some((item) => !item.path && !item.error);
   const ready = pending.every((item) => item.path);
 
@@ -228,7 +265,10 @@ export function Composer({
   const send = useMutation({
     mutationFn: async (draft: string) => {
       if (editing) {
-        await editMessage(editing.id, draft, direct);
+        await editMessage(editing.id, draft, direct, {
+          previousBodyPath: editing.long_body?.path ?? null,
+          onBodyProgress: setBodyProgress,
+        });
         return;
       }
       const attachments: PendingAttachment[] = pending.flatMap((item) =>
@@ -248,14 +288,17 @@ export function Composer({
       await sendMessage({
         roomId,
         direct,
-        content: draft.trim() || "📎",
+        content: draft.trim() ? draft : "📎",
         replyToId: replyTo?.id ?? null,
         attachments,
+        onBodyProgress: setBodyProgress,
       });
     },
     onSuccess: async (_result, draft) => {
       sending.current = false;
+      setBodyProgress(null);
       setText((current) => (current === draft ? "" : current));
+      draftCache.delete(draftKey);
       window.localStorage.removeItem(draftKey);
       setPending((current) => {
         for (const item of current) if (item.preview) URL.revokeObjectURL(item.preview);
@@ -270,12 +313,13 @@ export function Composer({
     },
     onError: () => {
       sending.current = false;
+      setBodyProgress(null);
       toast.error(t("Something went wrong"));
     },
   });
 
   function submit() {
-    if (sending.current) return;
+    if (sending.current || loadingEdit) return;
     if (!text.trim() && !pending.length) return;
     if (limitError) {
       toast.error(limitError);
@@ -318,7 +362,8 @@ export function Composer({
     void addFiles([...event.dataTransfer.files]);
   }
 
-  const canSend = (text.trim().length > 0 || pending.length > 0) && !uploading && !limitError;
+  const canSend =
+    (text.trim().length > 0 || pending.length > 0) && !uploading && !limitError && !loadingEdit;
 
   return (
     <div
@@ -474,7 +519,8 @@ export function Composer({
           placeholder={t("Message {name}…", { name: title })}
           aria-label={t("Send message")}
           dir="auto"
-          className="nexus-scroll min-h-11 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-[13.5px] leading-6 text-foreground outline-none placeholder:text-muted-foreground"
+          disabled={loadingEdit}
+          className="nexus-scroll min-h-11 flex-1 resize-none border-0 bg-transparent px-1 py-2.5 text-[13.5px] leading-6 text-foreground outline-none placeholder:text-muted-foreground disabled:opacity-60"
         />
 
         <button
@@ -504,7 +550,11 @@ export function Composer({
               : t("Ctrl + Enter to send")}
         </span>
         <span className={limitError ? "text-destructive" : ""}>
-          {limitError ?? (text.length > 12000 ? t("Draft saved") : "")}
+          {bodyProgress !== null && bodyProgress < 100
+            ? `${t("Preparing long message…")} ${bodyProgress}%`
+            : loadingEdit
+              ? t("Loading full message…")
+              : (limitError ?? (text.length > 12000 ? t("Draft saved") : ""))}
         </span>
       </div>
 
@@ -520,7 +570,8 @@ export function Composer({
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             dir="auto"
-            className="nexus-scroll min-h-0 flex-1 resize-none rounded-xl border border-border bg-panel p-4 text-sm leading-7 outline-none"
+            disabled={loadingEdit}
+            className="nexus-scroll min-h-0 flex-1 resize-none rounded-xl border border-border bg-panel p-4 text-sm leading-7 outline-none disabled:opacity-60"
           />
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">

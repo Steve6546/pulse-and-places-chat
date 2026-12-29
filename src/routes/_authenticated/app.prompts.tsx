@@ -54,7 +54,7 @@ import {
   togglePromptFavorite,
   updatePrompt,
 } from "@/lib/chat-api";
-import { copyToClipboard } from "@/lib/message-composer";
+import { copyToClipboard, downloadTextFile, MAX_CLIPBOARD_CHARS } from "@/lib/message-composer";
 import type { PromptRow, PromptVersion } from "@/lib/nexus-types";
 import { formatMessageTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -622,9 +622,14 @@ function PromptsPage() {
                     size="sm"
                     variant="ghost"
                     className="h-7 px-2 text-[10px]"
-                    onClick={() =>
-                      void copyToClipboard(prompt.content).then(() => toast.success(t("Copied")))
-                    }
+                    onClick={() => {
+                      if (prompt.content.length > MAX_CLIPBOARD_CHARS) {
+                        downloadTextFile(prompt.content, `nexus-prompt-${prompt.id}.txt`);
+                        toast.success(t("Large text downloaded as a file"));
+                        return;
+                      }
+                      void copyToClipboard(prompt.content).then(() => toast.success(t("Copied")));
+                    }}
                   >
                     <Copy className="size-3" /> {t("Copy")}
                   </Button>
@@ -715,9 +720,15 @@ function PromptsPage() {
           <div className="flex justify-end gap-2">
             <Button
               variant="outline"
-              onClick={() =>
-                void copyToClipboard(viewing?.content ?? "").then(() => toast.success(t("Copied")))
-              }
+              onClick={() => {
+                const content = viewing?.content ?? "";
+                if (content.length > MAX_CLIPBOARD_CHARS) {
+                  downloadTextFile(content, `nexus-prompt-${viewing?.id ?? "prompt"}.txt`);
+                  toast.success(t("Large text downloaded as a file"));
+                  return;
+                }
+                void copyToClipboard(content).then(() => toast.success(t("Copied")));
+              }}
             >
               <Copy className="size-4" /> {t("Copy")}
             </Button>
