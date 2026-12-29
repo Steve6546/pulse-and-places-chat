@@ -158,6 +158,7 @@
   overflow-wrap: anywhere;
   word-break: break-word;
   unicode-bidi: plaintext;
+  text-align: start;
   line-height: 1.7;
 }
 

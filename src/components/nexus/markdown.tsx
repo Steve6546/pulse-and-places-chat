@@ -183,5 +183,9 @@ export function Markdown({ text, className }: { text: string; className?: string
   if (last < text.length) {
     parts.push(<TextBlock key={`text-${index++}`} text={text.slice(last)} keyPrefix="tail" />);
   }
-  return <div className={cn("msg-text", className)}>{parts}</div>;
+  return (
+    <div dir="auto" className={cn("msg-text", className)}>
+      {parts}
+    </div>
+  );
 }

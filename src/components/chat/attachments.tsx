@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -73,6 +73,23 @@ export function AttachmentGallery({
   const [lightbox, setLightbox] = useState<number | null>(null);
   const images = attachments.filter(isImage);
   const files = attachments.filter((attachment) => !isImage(attachment));
+
+  useEffect(() => {
+    if (lightbox === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightbox(null);
+      if (event.key === "ArrowLeft" && images.length > 1) {
+        setLightbox((current) =>
+          current === null ? null : (current - 1 + images.length) % images.length,
+        );
+      }
+      if (event.key === "ArrowRight" && images.length > 1) {
+        setLightbox((current) => (current === null ? null : (current + 1) % images.length));
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightbox, images.length]);
 
   async function copyAll() {
     const urls = attachments.map((attachment) => attachment.url ?? "").filter(Boolean);
@@ -253,6 +270,17 @@ export function AttachmentGallery({
               {images[lightbox].file_name} · {formatBytes(images[lightbox].size_bytes)}
             </span>
             <div className="flex items-center gap-1">
+              <button
+                className="grid size-8 place-items-center rounded-lg hover:bg-white/10"
+                onClick={() =>
+                  void copyImage(images[lightbox] as Attachment)
+                    .then(() => toast.success(t("Copied")))
+                    .catch(() => toast.error(t("Could not copy")))
+                }
+                aria-label={t("Copy")}
+              >
+                <Copy className="size-4" />
+              </button>
               <button
                 className="grid size-8 place-items-center rounded-lg hover:bg-white/10"
                 onClick={() =>

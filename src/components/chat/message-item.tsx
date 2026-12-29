@@ -227,6 +227,7 @@ export function MessageItem({
             className={cn(
               "group/message relative px-3 py-0.5 transition-colors hover:bg-accent/35 sm:px-5",
               !grouped && "mt-3",
+              isMine && "bg-foreground/[0.025]",
             )}
           >
             {message.reply_to_id && (
@@ -264,6 +265,11 @@ export function MessageItem({
                     <button onClick={openProfile} className="text-sm font-semibold hover:underline">
                       {name}
                     </button>
+                    {isMine && (
+                      <span className="rounded bg-elevated px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground">
+                        {t("You")}
+                      </span>
+                    )}
                     <span className="text-[10px] text-muted-foreground">
                       {formatMessageTime(message.created_at)}
                     </span>
@@ -312,7 +318,7 @@ export function MessageItem({
                   </div>
                 )}
                 {direct && isMine && (
-                  <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">
+                  <div className="mt-0.5 flex items-center justify-start gap-1 text-[10px] text-muted-foreground">
                     <ReadTicks message={message} peerReadAt={peerReadAt} peerOnline={peerOnline} />
                     <span>
                       {peerReadAt &&
@@ -327,7 +333,7 @@ export function MessageItem({
               </div>
             </div>
 
-            <div className="absolute -top-3 end-2 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-card p-0.5 shadow-lg group-hover/message:flex">
+            <div className="absolute -top-3 start-2 z-10 hidden items-center gap-0.5 rounded-lg border border-border bg-card p-0.5 shadow-lg group-hover/message:flex">
               <ToolbarButton label={t("Reply")} onClick={() => onReply(message)}>
                 <CornerUpLeft className="size-3.5" />
               </ToolbarButton>

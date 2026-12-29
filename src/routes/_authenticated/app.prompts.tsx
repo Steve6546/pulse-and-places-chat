@@ -60,11 +60,25 @@ import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/app/prompts")({
-  validateSearch: (search: Record<string, unknown>): { new?: string; prompt?: string } => {
-    const result: { new?: string; prompt?: string } = {};
-    if (typeof search["new"] === "string") result.new = search["new"];
-    if (typeof search["prompt"] === "string") result.prompt = search["prompt"];
-    return result;
+  validateSearch: (
+    search: Record<string, unknown>,
+  ): {
+    new?: string | undefined;
+    prompt?: string | undefined;
+    favorite?: string | undefined;
+    tag?: string | undefined;
+  } => {
+    const clean = (value: unknown) => {
+      if (typeof value === "number" || typeof value === "boolean") return String(value);
+      if (typeof value !== "string") return undefined;
+      return value.replace(/^"|"$/g, "");
+    };
+    return {
+      new: clean(search["new"]),
+      prompt: clean(search["prompt"]),
+      favorite: clean(search["favorite"]),
+      tag: clean(search["tag"]),
+    };
   },
   component: PromptsPage,
 });
@@ -459,6 +473,11 @@ function PromptsPage() {
       if (found) setViewing(found);
     }
   }, [search.new, search.prompt, prompts]);
+
+  useEffect(() => {
+    setFavoritesOnly(search.favorite === "1");
+    setTag(search.tag ?? "all");
+  }, [search.favorite, search.tag]);
 
   const allTags = useMemo(() => {
     const set = new Set<string>();

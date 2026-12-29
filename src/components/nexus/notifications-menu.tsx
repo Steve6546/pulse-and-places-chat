@@ -21,6 +21,7 @@ export function NotificationsMenu({ unreadCount }: { unreadCount: number }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const t = useT();
+  const items = notifications.filter((notification) => notification.type !== "server_invite");
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["invites"] });
@@ -78,7 +79,7 @@ export function NotificationsMenu({ unreadCount }: { unreadCount: number }) {
           </button>
         </div>
         <div className="nexus-scroll max-h-[420px] overflow-y-auto p-2">
-          {invites.length === 0 && notifications.length === 0 && (
+          {invites.length === 0 && items.length === 0 && (
             <p className="p-6 text-center text-sm text-muted-foreground">{t("No notifications")}</p>
           )}
           {invites.map((invite) => (
@@ -118,7 +119,7 @@ export function NotificationsMenu({ unreadCount }: { unreadCount: number }) {
               </div>
             </div>
           ))}
-          {notifications.map((notification) => (
+          {items.map((notification) => (
             <button
               key={notification.id}
               className="flex w-full items-start gap-3 rounded-xl p-3 text-start transition-colors hover:bg-accent/60"

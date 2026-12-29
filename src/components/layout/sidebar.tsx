@@ -19,12 +19,14 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Star,
+  Tag,
   Trash2,
   UserPlus,
   Users,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Avatar } from "@/components/nexus/avatar";
 import { useIsOnline, useOnlineUsers } from "@/components/nexus/presence";
@@ -48,7 +50,14 @@ import {
   serverQuery,
   threadsQuery,
 } from "@/hooks/use-chat";
-import { deleteServer, leaveServer, myPermissions, pinConversation } from "@/lib/chat-api";
+import {
+  deleteServer,
+  leaveServer,
+  myPermissions,
+  openDirectConversation,
+  pinConversation,
+  searchPeople,
+} from "@/lib/chat-api";
 import type { Profile, ServerRow } from "@/lib/nexus-types";
 import { formatMessageTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -241,6 +250,7 @@ function HomeSidebar({
 
 function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const t = useT();
+  const navigate = useNavigate();
   const { data: threads } = useQuery(threadsQuery());
   const queryClient = useQueryClient();
   const [query, setQuery] = useState("");
@@ -259,7 +269,36 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
     );
   }, [threads, query]);
 
+  const [peopleQuery, setPeopleQuery] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setPeopleQuery(query.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const { data: me } = useQuery(profileQuery());
+  const { data: people = [] } = useQuery({
+    queryKey: ["people-search", peopleQuery],
+    queryFn: () => searchPeople(peopleQuery),
+    enabled: peopleQuery.length >= 2,
+    staleTime: 30_000,
+  });
+  const peerIds = new Set((threads ?? []).map((thread) => thread.peer.id));
+  const extraPeople = people.filter((person) => person.id !== me?.id && !peerIds.has(person.id));
+
   const unread = (threads ?? []).reduce((sum, thread) => sum + thread.unread, 0);
+
+  async function startChat(userId: string) {
+    try {
+      const conversationId = await openDirectConversation(userId);
+      onClose();
+      void navigate({
+        to: "/app/messages/$conversationId",
+        params: { conversationId },
+      });
+    } catch {
+      toast.error(t("Something went wrong"));
+    }
+  }
 
   async function togglePin(conversationId: string, pinned: boolean) {
     try {
@@ -369,6 +408,38 @@ function DmSidebar({ pathname, onClose }: { pathname: string; onClose: () => voi
             </div>
           );
         })}
+        {extraPeople.length > 0 && (
+          <>
+            <p className="px-3 pb-1 pt-3 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {t("People")}
+            </p>
+            {extraPeople.map((person) => (
+              <button
+                key={person.id}
+                type="button"
+                onClick={() => void startChat(person.id)}
+                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-start transition-colors hover:bg-accent/70"
+              >
+                <Avatar
+                  name={person.display_name || person.username}
+                  url={person.avatar_url}
+                  size={38}
+                  showPresence
+                  online={online.includes(person.id)}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">
+                    {person.display_name || person.username}
+                  </span>
+                  <span className="block truncate text-[11px] text-muted-foreground">
+                    @{person.username}
+                  </span>
+                </span>
+                <MessageSquare className="size-3.5 shrink-0 text-muted-foreground" />
+              </button>
+            ))}
+          </>
+        )}
       </div>
     </SidebarShell>
   );
@@ -609,10 +680,12 @@ function ServerSidebar({
 function PromptsSidebar({ pathname, onClose }: { pathname: string; onClose: () => void }) {
   const t = useT();
   const { data: prompts } = useQuery(promptsQuery());
-  const [query, setQuery] = useState("");
-  const filtered = (prompts ?? []).filter((prompt) =>
-    !query.trim() ? true : prompt.title.toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const allTags = useMemo(() => {
+    const tags = new Set<string>();
+    for (const prompt of prompts ?? []) for (const tag of prompt.tags) tags.add(tag);
+    return [...tags].sort();
+  }, [prompts]);
+
   return (
     <SidebarShell
       title={t("Prompts")}
@@ -629,40 +702,50 @@ function PromptsSidebar({ pathname, onClose }: { pathname: string; onClose: () =
         </Link>
       }
     >
-      <div className="p-2">
-        <div className="relative">
-          <Search className="pointer-events-none absolute inset-y-0 start-2.5 my-auto size-3.5 text-muted-foreground" />
-          <Input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("Search prompts")}
-            className="h-9 bg-card ps-8 text-xs"
-          />
-        </div>
+      <div className="space-y-0.5 p-2">
+        <Link
+          to="/app/prompts"
+          search={{}}
+          onClick={onClose}
+          className={cn(
+            "flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-accent/70",
+            pathname.startsWith("/app/prompts") && "text-foreground",
+          )}
+        >
+          <BookOpen className="size-4 shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1 truncate">{t("All prompts")}</span>
+        </Link>
+        <Link
+          to="/app/prompts"
+          search={{ favorite: "1" }}
+          onClick={onClose}
+          className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+        >
+          <Star className="size-4 shrink-0" />
+          <span className="min-w-0 flex-1 truncate">{t("Favorites")}</span>
+        </Link>
       </div>
-      <div className="space-y-0.5 px-1.5 pb-3">
-        {filtered.map((prompt) => (
-          <Link
-            key={prompt.id}
-            to="/app/prompts"
-            search={{ prompt: prompt.id }}
-            onClick={onClose}
-            className={cn(
-              "flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-accent/70",
-              pathname.startsWith("/app/prompts") && "text-foreground",
-            )}
-          >
-            <BookOpen className="size-4 shrink-0 text-muted-foreground" />
-            <span className="min-w-0 flex-1 truncate">{prompt.title}</span>
-            {prompt.is_favorite && <span className="text-xs">★</span>}
-          </Link>
-        ))}
-        {filtered.length === 0 && (
-          <p className="px-3 py-8 text-center text-xs text-muted-foreground">
-            {t("No prompts yet")}
+      {allTags.length > 0 && (
+        <>
+          <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {t("Tags")}
           </p>
-        )}
-      </div>
+          <div className="space-y-0.5 px-1.5 pb-3">
+            {allTags.map((tag) => (
+              <Link
+                key={tag}
+                to="/app/prompts"
+                search={{ tag }}
+                onClick={onClose}
+                className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-muted-foreground hover:bg-accent/70 hover:text-foreground"
+              >
+                <Tag className="size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">{tag}</span>
+              </Link>
+            ))}
+          </div>
+        </>
+      )}
     </SidebarShell>
   );
 }
