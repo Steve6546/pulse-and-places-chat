@@ -323,10 +323,59 @@ function FriendsPage() {
                 ))}
               </div>
             </div>
+          </section>
+        ) : tab === "pending" ? (
+          <section className="mt-5 space-y-5">
+            <div>
+              <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("Incoming requests")}
+              </h2>
+              {incoming.length === 0 ? (
+                <p className="text-xs text-muted-foreground">{t("No pending requests")}</p>
+              ) : (
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {incoming.map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center gap-2.5 rounded-xl border border-border bg-card p-2.5"
+                    >
+                      <Avatar
+                        name={row.requester.display_name || row.requester.username}
+                        url={row.requester.avatar_url}
+                        size={36}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{row.requester.display_name}</p>
+                        <p className="truncate text-[11px] text-muted-foreground" dir="ltr">
+                          @{row.requester.username}
+                        </p>
+                      </div>
+                      <Button
+                        size="icon"
+                        className="size-8"
+                        onClick={() => accept.mutate(row.id)}
+                        aria-label={t("Accept")}
+                      >
+                        <Check className="size-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="outline"
+                        className="size-8"
+                        onClick={() => reject.mutate(row.id)}
+                        aria-label={t("Decline")}
+                      >
+                        <X className="size-4" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
             {outgoing.length > 0 && (
               <div>
                 <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {t("Pending")}
+                  {t("Sent requests")}
                 </h2>
                 <div className="grid gap-1.5 sm:grid-cols-2">
                   {outgoing.map((row) => (

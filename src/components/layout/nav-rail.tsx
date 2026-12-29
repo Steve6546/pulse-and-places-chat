@@ -1,10 +1,18 @@
-import { Link } from "@tanstack/react-router";
-import { Home, MessageSquare, Settings, Users } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Home, LogOut, MessageSquare, Settings, UserRound, Users } from "lucide-react";
 import type { Profile, ServerRow } from "@/lib/nexus-types";
 import { Avatar } from "@/components/nexus/avatar";
 import { CreateServerDialog } from "@/components/nexus/server-dialog";
 import { NotificationsMenu } from "@/components/nexus/notifications-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { supabase } from "@/integrations/supabase/client";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n";
 
@@ -69,6 +77,7 @@ export function NavRail({
   notificationUnread: number;
 }) {
   const t = useT();
+  const navigate = useNavigate();
   return (
     <nav className="app-rail flex h-full flex-col items-center gap-1.5 border-e border-border bg-rail px-2.5 py-3">
       <Tooltip>
@@ -150,14 +159,9 @@ export function NavRail({
 
       <div className="mt-auto flex flex-col items-center gap-1 pt-2">
         <NotificationsMenu unreadCount={notificationUnread} />
-        <RailLink to="/app/settings" label={t("Settings")} active={false}>
-          <Settings className="size-5" />
-        </RailLink>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Link
-              to="/app/u/$userId"
-              params={{ userId: me.id }}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
               aria-label={t("Profile")}
               className="mt-1 rounded-full ring-2 ring-transparent transition-all hover:ring-foreground/30"
             >
@@ -168,10 +172,29 @@ export function NavRail({
                 showPresence
                 online
               />
-            </Link>
-          </TooltipTrigger>
-          <TooltipContent side="right">{me.display_name || me.username}</TooltipContent>
-        </Tooltip>
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" side="left" className="w-52">
+            <DropdownMenuItem asChild>
+              <Link to="/app/u/$userId" params={{ userId: me.id }}>
+                <UserRound className="size-4" /> {t("Profile")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link to="/app/settings">
+                <Settings className="size-4" /> {t("Settings")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                void supabase.auth.signOut().then(() => navigate({ to: "/auth", replace: true }));
+              }}
+            >
+              <LogOut className="size-4" /> {t("Sign out")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </nav>
   );

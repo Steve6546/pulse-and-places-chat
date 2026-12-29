@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BookOpen, FileText, Hash, Search as SearchIcon, UserRound } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { Avatar } from "@/components/nexus/avatar";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { Input } from "@/components/ui/input";
 import { searchEverything } from "@/lib/chat-api";
 import type { SearchHit } from "@/lib/nexus-types";
@@ -72,6 +73,10 @@ function SearchPage() {
       <div className="mx-auto w-full max-w-3xl p-4 sm:p-7">
         <h1 className="text-xl font-bold">{t("Search")}</h1>
         <p className="text-xs text-muted-foreground">{t("Search people, messages, channels…")}</p>
+
+        <div className="mt-4">
+          <LibraryTabs active="search" />
+        </div>
 
         <div className="relative mt-4">
           <SearchIcon className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />

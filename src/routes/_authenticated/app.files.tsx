@@ -17,6 +17,7 @@ import {
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { copyImage, downloadAttachment, formatBytes } from "@/components/chat/attachments";
+import { LibraryTabs } from "@/components/layout/library-tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { filesQuery } from "@/hooks/use-chat";
@@ -93,6 +94,8 @@ function FilesPage() {
             />
           </div>
         </div>
+
+        <LibraryTabs active="files" />
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <div className="flex rounded-lg border border-border p-0.5">
