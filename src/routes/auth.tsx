@@ -1,22 +1,23 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState, type FormEvent } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { LovableMark } from "@lovable.dev/cloud-auth-js/react";
+import { ArrowRight, Check, Globe, Lock, Mail, User } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { BrandMark } from "@/components/chat/brand-mark";
+import { useI18n, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "تسجيل الدخول — نبض" },
-      { name: "description", content: "سجّل دخولك أو أنشئ حساباً جديداً في نبض." },
-      { property: "og:title", content: "تسجيل الدخول — نبض" },
-      { property: "og:description", content: "سجّل دخولك أو أنشئ حساباً جديداً في نبض." },
+      { title: "Sign in — NEXUS" },
+      { name: "description", content: "Sign in or create your NEXUS account." },
+      { property: "og:title", content: "Sign in — NEXUS" },
+      { property: "og:description", content: "Sign in or create your NEXUS account." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -48,34 +49,50 @@ function GoogleLogo() {
 }
 
 function AuthPage() {
+  const t = useT();
+  const { language, setLanguage } = useI18n();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState<string | null>(null);
 
-  async function onSignIn(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
+  useEffect(() => {
+    void supabase.auth.getSession().then(({ data }) => {
+      if (data.session) void navigate({ to: "/app", replace: true });
+    });
+  }, [navigate]);
+
+  async function onSignIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({
-      email: String(f.get("email")),
-      password: String(f.get("password")),
+      email: String(form.get("email")).trim(),
+      password: String(form.get("password")),
     });
     setBusy(false);
-    if (error) return void toast.error("البريد أو كلمة المرور غير صحيحة");
+    if (error) return void toast.error(t("Email or password is incorrect"));
     void navigate({ to: "/app" });
   }
 
-  async function onSignUp(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const email = String(f.get("email"));
+  async function onSignUp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email")).trim();
+    const name = String(form.get("name")).trim();
+    const username = String(form.get("username") ?? "")
+      .trim()
+      .toLowerCase()
+      .replace(/^@/, "");
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+      return void toast.error(t("Username must be 3–24 characters (a–z, 0–9, _)"));
+    }
     setBusy(true);
     const { error } = await supabase.auth.signUp({
       email,
-      password: String(f.get("password")),
+      password: String(form.get("password")),
       options: {
         emailRedirectTo: window.location.origin + "/app",
-        data: { display_name: String(f.get("name")), username: String(f.get("name")) },
+        data: { display_name: name || username, username },
       },
     });
     setBusy(false);
@@ -87,98 +104,236 @@ function AuthPage() {
     const result = await lovable.auth.signInWithOAuth(provider, {
       redirect_uri: window.location.origin,
     });
-    if (result.error) return void toast.error("تعذّر تسجيل الدخول، حاول مرة أخرى");
+    if (result.error) return void toast.error(t("Could not sign in, try again"));
     if (result.redirected) return;
     void navigate({ to: "/app" });
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-background px-4">
-      <div className="w-full max-w-md rounded-2xl border bg-card p-8 shadow-glow animate-scale-in">
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <BrandMark className="size-14 animate-float" />
-          <h1 className="text-2xl font-bold">أهلاً بك في نبض</h1>
-          <p className="text-sm text-muted-foreground">سجّل دخولك لتنضم إلى سيرفراتك</p>
-        </div>
-        {sentTo ? (
-          <p className="rounded-xl bg-muted p-4 text-center text-sm">
-            أرسلنا رابط التأكيد إلى {sentTo}. افتح بريدك لتفعيل حسابك.
+    <div className="grid min-h-dvh bg-background lg:grid-cols-2">
+      <aside className="relative hidden flex-col justify-between overflow-hidden border-e border-border bg-panel p-10 lg:flex">
+        <Link to="/" className="flex items-center gap-2.5">
+          <span className="grid size-9 place-items-center rounded-xl bg-foreground text-sm font-black text-background">
+            N
+          </span>
+          <span className="text-sm font-bold tracking-[0.2em]">NEXUS</span>
+        </Link>
+        <div className="max-w-md">
+          <h1 className="text-4xl font-bold leading-tight">
+            {t("A calmer place to build together.")}
+          </h1>
+          <p className="mt-3 text-sm leading-6 text-muted-foreground">
+            {t(
+              "Real-time messages, servers, channels, prompts and kanban — in one focused workspace.",
+            )}
           </p>
-        ) : (
-          <>
-            <div className="grid gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11"
-                onClick={() => void social("google")}
-              >
-                <GoogleLogo /> المتابعة باستخدام Google
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="h-11"
-                onClick={() => void social("lovable")}
-              >
-                <LovableMark /> المتابعة باستخدام Lovable
+          <ul className="mt-6 space-y-2.5 text-xs text-muted-foreground">
+            {[
+              t("Direct messages with read receipts"),
+              t("Servers with roles and permissions"),
+              t("Prompt workspace for long instructions"),
+              t("Files, images and kanban boards"),
+            ].map((item) => (
+              <li key={item} className="flex items-center gap-2">
+                <span className="grid size-5 place-items-center rounded-full bg-elevated">
+                  <Check className="size-3" />
+                </span>
+                {item}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {t("Black, white and quiet grays. Built to stay open all day.")}
+        </p>
+        <div className="pointer-events-none absolute -end-24 -top-24 size-72 rounded-full border border-border/60" />
+      </aside>
+
+      <main className="flex flex-col p-5 sm:p-10">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2 lg:hidden">
+            <span className="grid size-8 place-items-center rounded-lg bg-foreground text-xs font-black text-background">
+              N
+            </span>
+            <span className="text-xs font-bold tracking-[0.2em]">NEXUS</span>
+          </Link>
+          <button
+            onClick={() => setLanguage(language === "ar" ? "en" : "ar")}
+            className="ms-auto inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-[11px] text-muted-foreground hover:text-foreground"
+          >
+            <Globe className="size-3.5" /> {language === "ar" ? "English" : "العربية"}
+          </button>
+        </div>
+
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-8">
+          <div className="mb-6">
+            <h2 className="text-2xl font-bold">{t("Welcome to NEXUS")}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {t("Sign in to reach your people and your work.")}
+            </p>
+          </div>
+
+          {sentTo ? (
+            <div className="rounded-2xl border border-border bg-card p-6 text-center">
+              <div className="mx-auto mb-3 grid size-12 place-items-center rounded-full bg-elevated">
+                <Mail className="size-5" />
+              </div>
+              <p className="text-sm font-medium">{t("Check your email")}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {t("We sent a confirmation link to {email}.", { email: sentTo })}
+              </p>
+              <Button variant="outline" className="mt-4" onClick={() => setSentTo(null)}>
+                {t("Back")}
               </Button>
             </div>
-            <div className="my-6 flex items-center gap-3 text-xs text-muted-foreground">
-              <span className="h-px flex-1 bg-border" />
-              أو بالبريد
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <Tabs defaultValue="signin" dir="rtl">
-              <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="signin">دخول</TabsTrigger>
-                <TabsTrigger value="signup">حساب جديد</TabsTrigger>
-              </TabsList>
-              <TabsContent value="signin">
-                <form onSubmit={onSignIn} className="mt-4 grid gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="si-email">البريد الإلكتروني</Label>
-                    <Input id="si-email" name="email" type="email" required dir="ltr" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="si-pass">كلمة المرور</Label>
-                    <Input id="si-pass" name="password" type="password" required dir="ltr" />
-                  </div>
-                  <Button disabled={busy} className="h-11 bg-gradient-brand">
-                    دخول
-                  </Button>
-                </form>
-              </TabsContent>
-              <TabsContent value="signup">
-                <form onSubmit={onSignUp} className="mt-4 grid gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="su-name">الاسم</Label>
-                    <Input id="su-name" name="name" required maxLength={40} />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="su-email">البريد الإلكتروني</Label>
-                    <Input id="su-email" name="email" type="email" required dir="ltr" />
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="su-pass">كلمة المرور</Label>
-                    <Input
-                      id="su-pass"
-                      name="password"
-                      type="password"
-                      minLength={8}
-                      required
-                      dir="ltr"
-                    />
-                  </div>
-                  <Button disabled={busy} className="h-11 bg-gradient-brand">
-                    إنشاء حساب
-                  </Button>
-                </form>
-              </TabsContent>
-            </Tabs>
-          </>
-        )}
-      </div>
+          ) : (
+            <>
+              <div className="grid gap-2">
+                <Button
+                  type="button"
+                  className="h-11 justify-center bg-foreground text-background hover:bg-foreground/90"
+                  onClick={() => void social("google")}
+                >
+                  <GoogleLogo /> {t("Continue with Google")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 justify-center"
+                  onClick={() => void social("lovable")}
+                >
+                  <LovableMark /> {t("Continue with Lovable")}
+                </Button>
+              </div>
+
+              <div className="my-6 flex items-center gap-3 text-[11px] text-muted-foreground">
+                <span className="h-px flex-1 bg-border" />
+                {t("or with email")}
+                <span className="h-px flex-1 bg-border" />
+              </div>
+
+              <Tabs defaultValue="signin">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="signin">{t("Sign in")}</TabsTrigger>
+                  <TabsTrigger value="signup">{t("Create account")}</TabsTrigger>
+                </TabsList>
+                <TabsContent value="signin">
+                  <form onSubmit={onSignIn} className="mt-4 grid gap-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="si-email">{t("Email")}</Label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
+                        <Input
+                          id="si-email"
+                          name="email"
+                          type="email"
+                          required
+                          dir="ltr"
+                          className="h-11 ps-9"
+                          autoComplete="email"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="si-pass">{t("Password")}</Label>
+                      <div className="relative">
+                        <Lock className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
+                        <Input
+                          id="si-pass"
+                          name="password"
+                          type="password"
+                          required
+                          dir="ltr"
+                          className="h-11 ps-9"
+                          autoComplete="current-password"
+                        />
+                      </div>
+                    </div>
+                    <Button disabled={busy} className="h-11">
+                      {busy ? t("Saving…") : t("Sign in")}
+                      <ArrowRight className="size-4 rtl:-scale-x-100" />
+                    </Button>
+                  </form>
+                </TabsContent>
+                <TabsContent value="signup">
+                  <form onSubmit={onSignUp} className="mt-4 grid gap-3">
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="su-name">{t("Display name")}</Label>
+                      <div className="relative">
+                        <User className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
+                        <Input
+                          id="su-name"
+                          name="name"
+                          required
+                          maxLength={40}
+                          className="h-11 ps-9"
+                          autoComplete="name"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="su-username">{t("Username")}</Label>
+                      <div className="relative">
+                        <span className="pointer-events-none absolute inset-y-0 start-3 my-auto text-sm text-muted-foreground">
+                          @
+                        </span>
+                        <Input
+                          id="su-username"
+                          name="username"
+                          required
+                          minLength={3}
+                          maxLength={24}
+                          pattern="[a-zA-Z0-9_]+"
+                          dir="ltr"
+                          className="h-11 ps-8"
+                          autoComplete="username"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="su-email">{t("Email")}</Label>
+                      <div className="relative">
+                        <Mail className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
+                        <Input
+                          id="su-email"
+                          name="email"
+                          type="email"
+                          required
+                          dir="ltr"
+                          className="h-11 ps-9"
+                          autoComplete="email"
+                        />
+                      </div>
+                    </div>
+                    <div className="grid gap-1.5">
+                      <Label htmlFor="su-pass">{t("Password")}</Label>
+                      <div className="relative">
+                        <Lock className="pointer-events-none absolute inset-y-0 start-3 my-auto size-4 text-muted-foreground" />
+                        <Input
+                          id="su-pass"
+                          name="password"
+                          type="password"
+                          minLength={8}
+                          required
+                          dir="ltr"
+                          className="h-11 ps-9"
+                          autoComplete="new-password"
+                        />
+                      </div>
+                    </div>
+                    <Button disabled={busy} className="h-11">
+                      {busy ? t("Saving…") : t("Create account")}
+                    </Button>
+                  </form>
+                </TabsContent>
+              </Tabs>
+            </>
+          )}
+        </div>
+        <p className="text-center text-[10px] text-muted-foreground">
+          NEXUS · {t("Real-time messaging and developer collaboration")}
+        </p>
+      </main>
     </div>
   );
 }

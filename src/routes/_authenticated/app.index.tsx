@@ -1,344 +1,288 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUpLeft, Check, Copy, MessageSquare, Users, UserPlus, X, Boxes } from "lucide-react";
-import { type FormEvent } from "react";
-import { toast } from "sonner";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Bookmark,
+  Files,
+  MessageSquare,
+  Plus,
+  Server,
+  Sparkles,
+  Users,
+} from "lucide-react";
+import { Avatar } from "@/components/nexus/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { UserAvatar } from "@/components/chat/user-avatar";
-import { friendshipsQuery, conversationsQuery, profileQuery, serversQuery } from "@/hooks/use-chat";
-import { requestFriend, acceptFriend, removeFriend, openDirectConversation } from "@/lib/chat-api";
+import {
+  filesQuery,
+  friendshipsQuery,
+  notificationsQuery,
+  profileQuery,
+  promptsQuery,
+  savedQuery,
+  serversQuery,
+  threadsQuery,
+} from "@/hooks/use-chat";
+import { formatMessageTime } from "@/lib/format";
+import { useT } from "@/lib/i18n";
+
 export const Route = createFileRoute("/_authenticated/app/")({
-  head: () => ({
-    meta: [
-      { title: "الأصدقاء والمحادثات — نبض" },
-      { name: "description", content: "أضف أصدقاءك وابدأ محادثة مباشرة." },
-      { property: "og:title", content: "الأصدقاء والمحادثات — نبض" },
-      { property: "og:description", content: "أضف أصدقاءك وابدأ محادثة مباشرة." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
-    ],
-  }),
-  loader: ({ context }) =>
-    Promise.all([
-      context.queryClient.ensureQueryData(friendshipsQuery()),
-      context.queryClient.ensureQueryData(conversationsQuery()),
-    ]),
-  errorComponent: () => <div className="p-8">تعذّر تحميل الأصدقاء. أعد فتح الصفحة.</div>,
-  notFoundComponent: () => <div className="p-8">الصفحة غير موجودة.</div>,
-  component: Home,
+  component: HomePage,
 });
-function Home() {
-  const { data: me } = useSuspenseQuery(profileQuery());
-  const { data: friends } = useSuspenseQuery(friendshipsQuery());
-  const { data: conversations } = useSuspenseQuery(conversationsQuery());
-  const { data: servers } = useSuspenseQuery(serversQuery());
-  const qc = useQueryClient();
-  const navigate = useNavigate();
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["friendships"] });
-    void qc.invalidateQueries({ queryKey: ["conversations"] });
-  };
-  const request = useMutation({
-    mutationFn: requestFriend,
-    onSuccess: () => {
-      refresh();
-      toast.success("تم إرسال طلب الصداقة");
-    },
-    onError: () => toast.error("تحقّق من الاسم الكامل؛ قد يوجد طلب أو صداقة بالفعل"),
-  });
-  const accept = useMutation({
-    mutationFn: acceptFriend,
-    onSuccess: refresh,
-    onError: () => toast.error("تعذّر قبول الطلب"),
-  });
-  const remove = useMutation({
-    mutationFn: removeFriend,
-    onSuccess: refresh,
-    onError: () => toast.error("تعذّر إزالة الطلب"),
-  });
-  const open = useMutation({
-    mutationFn: openDirectConversation,
-    onSuccess: async (conversationId) => {
-      await qc.invalidateQueries({ queryKey: ["conversations"] });
-      void navigate({ to: "/app/direct/$conversationId", params: { conversationId } });
-    },
-    onError: () => toast.error("يجب قبول الصداقة أولاً"),
-  });
-  function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const username = String(new FormData(e.currentTarget).get("username") ?? "");
-    if (username.trim()) request.mutate(username);
-  }
-  const accepted = friends.filter((f) => f.status === "accepted");
-  const pending = friends.filter((f) => f.status === "pending");
+
+function Stat({
+  icon: Icon,
+  label,
+  value,
+  to,
+}: {
+  icon: React.ElementType;
+  label: string;
+  value: number;
+  to: string;
+}) {
   return (
-    <div className="chat-container">
-      <header className="chat-header justify-between">
-        <div className="flex items-center gap-2">
-          <Users className="size-5 text-primary" />
-          <span className="font-semibold">الأصدقاء والمحادثات</span>
-          <span className="ml-2 badge badge-primary">{accepted.length} صديق</span>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/app/member/$userId"
-            params={{ userId: me.id }}
-            className="text-xs text-muted-foreground hover:text-primary"
-          >
-            ملفي الشخصي
-          </Link>
-          <Link to="/profile" className="text-xs text-muted-foreground hover:text-primary">
-            إعدادات حسابك <ArrowUpLeft className="inline size-3" />
-          </Link>
-        </div>
-      </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 overflow-y-auto p-5 md:p-8 animate-fade-in">
-        <div className="mb-7 flex items-center gap-4">
-          <UserAvatar
+    <Link
+      to={to}
+      className="group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/25"
+    >
+      <span className="grid size-9 place-items-center rounded-lg bg-elevated text-muted-foreground group-hover:text-foreground">
+        <Icon className="size-4" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-semibold leading-tight">{value}</span>
+        <span className="block truncate text-[11px] text-muted-foreground">{label}</span>
+      </span>
+    </Link>
+  );
+}
+
+function HomePage() {
+  const t = useT();
+  const { data: me } = useSuspenseQuery(profileQuery());
+  const { data: threads } = useSuspenseQuery(threadsQuery());
+  const { data: servers } = useSuspenseQuery(serversQuery());
+  const { data: friendships } = useSuspenseQuery(friendshipsQuery());
+  const { data: notifications } = useSuspenseQuery(notificationsQuery());
+  const { data: prompts = [] } = useQuery(promptsQuery());
+  const { data: saved = [] } = useQuery(savedQuery());
+  const { data: files = [] } = useQuery(filesQuery());
+
+  const unread = threads.reduce((sum, thread) => sum + thread.unread, 0);
+  const friends = friendships.filter((friendship) => friendship.status === "accepted");
+  const recentThreads = threads.slice(0, 5);
+  const recentPrompts = prompts.slice(0, 4);
+  const storage = files.reduce((sum, file) => sum + file.size_bytes, 0);
+
+  return (
+    <div className="nexus-scroll h-full overflow-y-auto">
+      <div className="mx-auto w-full max-w-5xl p-4 sm:p-7">
+        <div className="flex flex-wrap items-center gap-4">
+          <Avatar
             name={me.display_name || me.username}
             url={me.avatar_url}
-            className="size-16 avatar-glow hover-scale"
+            size={56}
+            showPresence
+            online
           />
-          <div className="min-w-0">
-            <p className="text-xs font-medium text-primary">مساحتك، على طريقتك</p>
-            <h1 className="mt-1 truncate text-2xl font-bold">
-              أهلاً، <span className="gradient-text">{me.display_name || me.username}</span>
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              الأفكار تجمعنا. والمحادثات تقرّبنا.
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-medium text-muted-foreground">
+              {t("Your workspace at a glance")}
             </p>
+            <h1 className="truncate text-xl font-bold sm:text-2xl">
+              {t("Home greeting", { name: me.display_name || me.username })}
+            </h1>
           </div>
+          <Button asChild className="h-9">
+            <Link to="/app/prompts" search={{}}>
+              <Plus className="size-4" /> {t("New prompt")}
+            </Link>
+          </Button>
         </div>
-        <div className="mb-6 grid grid-cols-3 gap-3">
-          {[
-            {
-              icon: Users,
-              label: "أصدقاء",
-              value: accepted.length,
-              color: "text-primary",
-              bg: "bg-primary/10",
-            },
-            {
-              icon: MessageSquare,
-              label: "محادثات خاصة",
-              value: conversations.length,
-              color: "text-success",
-              bg: "bg-success/10",
-            },
-            {
-              icon: Boxes,
-              label: "سيرفرات",
-              value: servers.length,
-              color: "text-primary-glow",
-              bg: "bg-primary-glow/10",
-            },
-          ].map((item) => (
-            <div key={item.label} className="stat-card">
-              <div className={`mb-3 inline-flex rounded-lg ${item.bg} p-2`}>
-                <item.icon className={`size-5 ${item.color}`} />
-              </div>
-              <strong className="text-2xl">{item.value}</strong>
-              <p className="mt-1 text-xs text-muted-foreground">{item.label}</p>
-            </div>
-          ))}
+
+        <div className="mt-5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+          <Stat
+            icon={MessageSquare}
+            label={t("Unread messages")}
+            value={unread}
+            to="/app/messages"
+          />
+          <Stat icon={Users} label={t("Friends")} value={friends.length} to="/app/friends" />
+          <Stat icon={Server} label={t("Servers")} value={servers.length} to="/app" />
+          <Stat icon={BookOpen} label={t("Prompts")} value={prompts.length} to="/app/prompts" />
         </div>
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div className="grid content-start gap-5">
-            <section className="rounded-2xl border bg-card p-5 shadow-soft animate-fade-in">
-              <div className="mb-4 flex items-center gap-2">
-                <div className="rounded-lg bg-primary/10 p-2">
-                  <UserPlus className="size-5 text-primary" />
-                </div>
-                <h2 className="font-semibold">أضف صديقاً</h2>
-              </div>
-              <p className="mb-4 text-sm leading-relaxed text-muted-foreground">
-                اكتب اسم المستخدم كاملاً. تبدأ المحادثة الخاصة بعد قبول الطلب.
-              </p>
-              <form onSubmit={submit} className="flex gap-2">
-                <Input
-                  name="username"
-                  aria-label="اسم مستخدم الصديق"
-                  placeholder="اسم المستخدم الكامل"
-                  dir="ltr"
-                  required
-                  className="min-w-0 input-focus"
-                />
-                <Button disabled={request.isPending} className="btn btn-primary shrink-0">
-                  {request.isPending ? "جارٍ الإرسال…" : "إرسال الطلب"}
-                </Button>
-              </form>
-              <div className="mt-4 flex min-w-0 items-center gap-2 rounded-xl border bg-muted/30 p-3 text-xs">
-                <span className="text-muted-foreground">اسمك:</span>
-                <span dir="ltr" className="truncate font-medium">
-                  @{me.username}
-                </span>
-                <button
-                  aria-label="نسخ اسم المستخدم"
-                  className="ms-auto shrink-0 rounded-lg p-1.5 transition-colors hover:bg-accent hover:text-primary"
-                  onClick={() => {
-                    void navigator.clipboard
-                      .writeText(me.username)
-                      .then(() => toast.success("تم نسخ اسم المستخدم"))
-                      .catch(() => toast.error("تعذّر النسخ"));
-                  }}
+
+        <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold">{t("Messages")}</h2>
+                <Link
+                  to="/app/messages"
+                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
                 >
-                  <Copy className="size-4" />
-                </button>
+                  {t("Open messages")} <ArrowUpRight className="size-3" />
+                </Link>
               </div>
-            </section>
-            <section className="rounded-2xl border bg-card p-5 shadow-soft animate-fade-in">
-              <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-semibold">أصدقاؤك</h2>
-                <span className="badge badge-primary">{accepted.length}</span>
-              </div>
-              {accepted.length === 0 ? (
-                <div className="rounded-xl border border-dashed p-8 text-center">
-                  <div className="empty-state-icon">
-                    <Users className="size-8 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    لم تضف أصدقاء بعد. شارك اسمك وابدأ التواصل.
-                  </p>
+              {recentThreads.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border p-6 text-center">
+                  <p className="text-xs text-muted-foreground">{t("No conversations yet")}</p>
+                  <Button asChild variant="outline" size="sm" className="mt-2">
+                    <Link to="/app/friends">{t("Start a chat from your friends list")}</Link>
+                  </Button>
                 </div>
               ) : (
-                accepted.map((f) => {
-                  const peer = f.requester_id === me.id ? f.recipient : f.requester;
-                  return (
-                    <div key={f.id} className="friend-card">
-                      <UserAvatar
-                        name={peer?.display_name || peer?.username || "صديق"}
-                        url={peer?.avatar_url}
-                        className="hover-scale"
+                <div className="space-y-1">
+                  {recentThreads.map((thread) => (
+                    <Link
+                      key={thread.conversationId}
+                      to="/app/messages/$conversationId"
+                      params={{ conversationId: thread.conversationId }}
+                      className="flex items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-accent/60"
+                    >
+                      <Avatar
+                        name={thread.peer.display_name || thread.peer.username}
+                        url={thread.peer.avatar_url}
+                        size={36}
+                        showPresence
+                        online={Date.now() - new Date(thread.peer.last_seen_at).getTime() < 180000}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate font-medium">
-                          {peer?.display_name || peer?.username}
+                        <p className="truncate text-sm font-medium">
+                          {thread.peer.display_name || thread.peer.username}
                         </p>
-                        <p className="truncate text-xs text-muted-foreground" dir="ltr">
-                          @{peer?.username}
+                        <p className="truncate text-[11px] text-muted-foreground">
+                          {thread.lastMessage || `@${thread.peer.username}`}
                         </p>
                       </div>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        disabled={open.isPending}
-                        onClick={() =>
-                          open.mutate(f.requester_id === me.id ? f.recipient_id : f.requester_id)
-                        }
-                        className="btn btn-secondary shrink-0"
-                      >
-                        <MessageSquare className="size-4" />
-                        محادثة
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        aria-label="إزالة الصديق"
-                        disabled={remove.isPending}
-                        onClick={() => remove.mutate(f.id)}
-                        className="btn btn-ghost shrink-0 text-destructive hover:text-destructive"
-                      >
-                        <X className="size-4" />
-                      </Button>
-                    </div>
-                  );
-                })
+                      <div className="shrink-0 text-end">
+                        <p className="text-[10px] text-muted-foreground">
+                          {thread.lastMessageAt ? formatMessageTime(thread.lastMessageAt) : ""}
+                        </p>
+                        {thread.unread > 0 && (
+                          <span className="mt-1 inline-grid min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background">
+                            {thread.unread}
+                          </span>
+                        )}
+                      </div>
+                    </Link>
+                  ))}
+                </div>
               )}
             </section>
-            {pending.length > 0 && (
-              <section className="rounded-2xl border bg-card p-5 shadow-soft animate-fade-in">
-                <div className="mb-3 flex items-center justify-between">
-                  <h2 className="font-semibold">طلبات الصداقة</h2>
-                  <span className="badge badge-success">{pending.length}</span>
+
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-sm font-semibold">{t("Prompts")}</h2>
+                <Link
+                  to="/app/prompts"
+                  search={{}}
+                  className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                >
+                  {t("Prompts")} <ArrowUpRight className="size-3" />
+                </Link>
+              </div>
+              {recentPrompts.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-border p-6 text-center">
+                  <p className="text-xs text-muted-foreground">{t("No prompts yet")}</p>
+                  <Button asChild size="sm" className="mt-2">
+                    <Link to="/app/prompts" search={{}}>
+                      {t("Write your first prompt")}
+                    </Link>
+                  </Button>
                 </div>
-                {pending.map((f) => {
-                  const incoming = f.recipient_id === me.id;
-                  const peer = incoming ? f.requester : f.recipient;
-                  return (
-                    <div key={f.id} className="friend-card">
-                      <UserAvatar
-                        name={peer?.display_name || peer?.username || "مستخدم"}
-                        url={peer?.avatar_url}
-                        className="hover-scale"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate">{peer?.display_name || peer?.username}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {incoming ? "طلب وارد" : "بانتظار القبول"}
+              ) : (
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {recentPrompts.map((prompt) => (
+                    <Link
+                      key={prompt.id}
+                      to="/app/prompts"
+                      search={{ prompt: prompt.id }}
+                      className="rounded-xl border border-border bg-panel p-3 transition-colors hover:border-foreground/25"
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <BookOpen className="size-3.5 text-muted-foreground" />
+                        <p className="min-w-0 flex-1 truncate text-xs font-medium">
+                          {prompt.title}
                         </p>
+                        {prompt.is_favorite && <span className="text-[10px]">★</span>}
                       </div>
-                      {incoming && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={accept.isPending}
-                          onClick={() => accept.mutate(f.id)}
-                          className="btn btn-secondary"
-                        >
-                          <Check className="size-4" /> قبول
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={remove.isPending}
-                        onClick={() => remove.mutate(f.id)}
-                      >
-                        {incoming ? "رفض" : "إلغاء"}
-                      </Button>
-                    </div>
-                  );
-                })}
-              </section>
-            )}
+                      <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">
+                        {prompt.description || prompt.content}
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
           </div>
-          <aside className="grid content-start gap-5">
-            <section className="rounded-2xl border bg-card p-5">
-              <h2 className="mb-4 font-semibold">المحادثات المباشرة</h2>
-              {conversations.length === 0 ? (
-                <div className="rounded-xl border border-dashed p-6 text-center">
-                  <div className="empty-state-icon">
-                    <MessageSquare className="size-8 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    مكانك للمحادثات الخاصة. اختر «محادثة» بجانب أحد أصدقائك لبدء الحديث.
-                  </p>
-                </div>
-              ) : (
-                conversations.map((c) => (
-                  <Link
-                    key={c.id}
-                    to="/app/direct/$conversationId"
-                    params={{ conversationId: c.id }}
-                    className="dm-item"
-                  >
-                    <UserAvatar
-                      name={c.peer?.display_name || "صديق"}
-                      url={c.peer?.avatar_url}
-                      className="hover-scale"
-                    />
-                    <span className="min-w-0 truncate text-sm">
-                      {c.peer?.display_name || c.peer?.username}
-                    </span>
-                    <ArrowUpLeft className="ms-auto size-4 shrink-0 text-muted-foreground" />
-                  </Link>
-                ))
-              )}
-            </section>
-            <section className="card-hover rounded-2xl border border-primary/20 bg-primary/5 p-5 shadow-glow">
-              <div className="mb-3 inline-flex rounded-xl bg-primary/10 p-2.5">
-                <Boxes className="size-6 text-primary" />
+
+          <aside className="space-y-4">
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <h2 className="mb-3 text-sm font-semibold">{t("Quick actions")}</h2>
+              <div className="grid gap-1.5">
+                <Link
+                  to="/app/friends"
+                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
+                >
+                  <Users className="size-4" /> {t("Add friend")}
+                </Link>
+                <Link
+                  to="/app/saved"
+                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
+                >
+                  <Bookmark className="size-4" /> {t("Saved messages")} ({saved.length})
+                </Link>
+                <Link
+                  to="/app/files"
+                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
+                >
+                  <Files className="size-4" /> {t("Browse files")} ({files.length})
+                </Link>
+                <Link
+                  to="/app/search"
+                  className="flex items-center gap-2 rounded-lg border border-border px-2.5 py-2 text-xs hover:bg-accent/60"
+                >
+                  <Sparkles className="size-4" /> {t("Search NEXUS")}
+                </Link>
               </div>
-              <h2 className="font-semibold">ابنِ مجتمعك</h2>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                اضغط + في القائمة لإنشاء سيرفر. اجمع أصدقاءك برمز دعوة، ونظّم النقاش في قنوات
-                مستقلة.
+            </section>
+
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <h2 className="mb-2 text-sm font-semibold">{t("Storage")}</h2>
+              <p className="text-[11px] text-muted-foreground">{t("Storage used")}</p>
+              <p className="mt-1 text-lg font-semibold">{(storage / 1024 / 1024).toFixed(1)} MB</p>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div
+                  className="h-full bg-foreground"
+                  style={{ width: `${Math.min(100, (storage / (1024 * 1024 * 1024)) * 100)}%` }}
+                />
+              </div>
+              <p className="mt-1 text-[10px] text-muted-foreground">
+                {files.length} {t("Attachments")}
               </p>
+            </section>
+
+            <section className="rounded-2xl border border-border bg-card p-4">
+              <h2 className="mb-2 text-sm font-semibold">{t("Notifications")}</h2>
+              {notifications.length === 0 ? (
+                <p className="text-[11px] text-muted-foreground">{t("No notifications")}</p>
+              ) : (
+                <div className="space-y-1.5">
+                  {notifications.slice(0, 3).map((notification) => (
+                    <div key={notification.id} className="rounded-lg bg-panel p-2">
+                      <p className="text-[11px] font-medium">{notification.title}</p>
+                      <p className="truncate text-[10px] text-muted-foreground">
+                        {notification.body}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
             </section>
           </aside>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

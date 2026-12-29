@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner";
+import { I18nProvider } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
 
 import appCss from "../styles.css?url";
@@ -83,20 +84,22 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "نبض — تواصل ومحادثات فورية" },
+      { title: "NEXUS — messaging, servers and prompt workspace" },
       {
         name: "description",
-        content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك.",
+        content:
+          "NEXUS is a calm real-time workspace for friends, servers, channels, prompts and kanban boards.",
       },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "نبض — تواصل ومحادثات فورية" },
+      { name: "author", content: "NEXUS" },
+      { name: "theme-color", content: "#0a0a0a" },
+      { property: "og:title", content: "NEXUS — messaging, servers and prompt workspace" },
       {
         property: "og:description",
-        content: "منصة تواصل سريعة: سيرفرات، قنوات نصية ومحادثات فورية مع أصدقائك.",
+        content:
+          "NEXUS is a calm real-time workspace for friends, servers, channels, prompts and kanban boards.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -107,7 +110,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap",
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
     ],
@@ -147,9 +150,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      <Toaster position="top-center" />
+      <I18nProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        <Toaster position="top-center" />
+      </I18nProvider>
     </QueryClientProvider>
   );
 }

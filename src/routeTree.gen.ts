@@ -13,13 +13,20 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAppRouteImport } from './routes/_authenticated/app'
-import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app.index'
-import { Route as AuthenticatedAppServerIdRouteImport } from './routes/_authenticated/app.$serverId'
-import { Route as AuthenticatedAppServerIdIndexRouteImport } from './routes/_authenticated/app.$serverId.index'
-import { Route as AuthenticatedAppServerIdChannelIdRouteImport } from './routes/_authenticated/app.$serverId.$channelId'
-import { Route as AuthenticatedAppDirectConversationIdRouteImport } from './routes/_authenticated/app.direct.$conversationId'
-import { Route as AuthenticatedAppMemberUserIdRouteImport } from './routes/_authenticated/app.member.$userId'
+import { Route as AuthenticatedAppFilesRouteImport } from './routes/_authenticated/app.files'
+import { Route as AuthenticatedAppFriendsRouteImport } from './routes/_authenticated/app.friends'
+import { Route as AuthenticatedAppMessagesRouteImport } from './routes/_authenticated/app.messages'
+import { Route as AuthenticatedAppPromptsRouteImport } from './routes/_authenticated/app.prompts'
+import { Route as AuthenticatedAppSavedRouteImport } from './routes/_authenticated/app.saved'
+import { Route as AuthenticatedAppSearchRouteImport } from './routes/_authenticated/app.search'
+import { Route as AuthenticatedAppSettingsRouteImport } from './routes/_authenticated/app.settings'
+import { Route as AuthenticatedAppMessagesIndexRouteImport } from './routes/_authenticated/app.messages.index'
+import { Route as AuthenticatedAppMessagesConversationIdRouteImport } from './routes/_authenticated/app.messages.$conversationId'
+import { Route as AuthenticatedAppServersServerIdRouteImport } from './routes/_authenticated/app.servers.$serverId'
+import { Route as AuthenticatedAppUUserIdRouteImport } from './routes/_authenticated/app.u.$userId'
+import { Route as AuthenticatedAppServersServerIdIndexRouteImport } from './routes/_authenticated/app.servers.$serverId.index'
+import { Route as AuthenticatedAppServersServerIdChannelIdRouteImport } from './routes/_authenticated/app.servers.$serverId.$channelId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -40,68 +47,118 @@ const AuthenticatedAppRoute = AuthenticatedAppRouteImport.update({
   path: '/app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedProfileRoute = AuthenticatedProfileRouteImport.update({
-  id: '/profile',
-  path: '/profile',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAppRoute,
 } as any)
-const AuthenticatedAppServerIdRoute =
-  AuthenticatedAppServerIdRouteImport.update({
-    id: '/$serverId',
-    path: '/$serverId',
+const AuthenticatedAppFilesRoute = AuthenticatedAppFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppFriendsRoute = AuthenticatedAppFriendsRouteImport.update({
+  id: '/friends',
+  path: '/friends',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppMessagesRoute =
+  AuthenticatedAppMessagesRouteImport.update({
+    id: '/messages',
+    path: '/messages',
     getParentRoute: () => AuthenticatedAppRoute,
   } as any)
-const AuthenticatedAppServerIdIndexRoute =
-  AuthenticatedAppServerIdIndexRouteImport.update({
+const AuthenticatedAppPromptsRoute = AuthenticatedAppPromptsRouteImport.update({
+  id: '/prompts',
+  path: '/prompts',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSavedRoute = AuthenticatedAppSavedRouteImport.update({
+  id: '/saved',
+  path: '/saved',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSearchRoute = AuthenticatedAppSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppSettingsRoute =
+  AuthenticatedAppSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppMessagesIndexRoute =
+  AuthenticatedAppMessagesIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => AuthenticatedAppServerIdRoute,
+    getParentRoute: () => AuthenticatedAppMessagesRoute,
   } as any)
-const AuthenticatedAppServerIdChannelIdRoute =
-  AuthenticatedAppServerIdChannelIdRouteImport.update({
+const AuthenticatedAppMessagesConversationIdRoute =
+  AuthenticatedAppMessagesConversationIdRouteImport.update({
+    id: '/$conversationId',
+    path: '/$conversationId',
+    getParentRoute: () => AuthenticatedAppMessagesRoute,
+  } as any)
+const AuthenticatedAppServersServerIdRoute =
+  AuthenticatedAppServersServerIdRouteImport.update({
+    id: '/servers/$serverId',
+    path: '/servers/$serverId',
+    getParentRoute: () => AuthenticatedAppRoute,
+  } as any)
+const AuthenticatedAppUUserIdRoute = AuthenticatedAppUUserIdRouteImport.update({
+  id: '/u/$userId',
+  path: '/u/$userId',
+  getParentRoute: () => AuthenticatedAppRoute,
+} as any)
+const AuthenticatedAppServersServerIdIndexRoute =
+  AuthenticatedAppServersServerIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAppServersServerIdRoute,
+  } as any)
+const AuthenticatedAppServersServerIdChannelIdRoute =
+  AuthenticatedAppServersServerIdChannelIdRouteImport.update({
     id: '/$channelId',
     path: '/$channelId',
-    getParentRoute: () => AuthenticatedAppServerIdRoute,
-  } as any)
-const AuthenticatedAppDirectConversationIdRoute =
-  AuthenticatedAppDirectConversationIdRouteImport.update({
-    id: '/direct/$conversationId',
-    path: '/direct/$conversationId',
-    getParentRoute: () => AuthenticatedAppRoute,
-  } as any)
-const AuthenticatedAppMemberUserIdRoute =
-  AuthenticatedAppMemberUserIdRouteImport.update({
-    id: '/member/$userId',
-    path: '/member/$userId',
-    getParentRoute: () => AuthenticatedAppRoute,
+    getParentRoute: () => AuthenticatedAppServersServerIdRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/app': typeof AuthenticatedAppRouteWithChildren
-  '/profile': typeof AuthenticatedProfileRoute
-  '/app/$serverId': typeof AuthenticatedAppServerIdRouteWithChildren
+  '/app/files': typeof AuthenticatedAppFilesRoute
+  '/app/friends': typeof AuthenticatedAppFriendsRoute
+  '/app/messages': typeof AuthenticatedAppMessagesRouteWithChildren
+  '/app/prompts': typeof AuthenticatedAppPromptsRoute
+  '/app/saved': typeof AuthenticatedAppSavedRoute
+  '/app/search': typeof AuthenticatedAppSearchRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app/': typeof AuthenticatedAppIndexRoute
-  '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
-  '/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
-  '/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
-  '/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
+  '/app/messages/$conversationId': typeof AuthenticatedAppMessagesConversationIdRoute
+  '/app/servers/$serverId': typeof AuthenticatedAppServersServerIdRouteWithChildren
+  '/app/u/$userId': typeof AuthenticatedAppUUserIdRoute
+  '/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
+  '/app/servers/$serverId/$channelId': typeof AuthenticatedAppServersServerIdChannelIdRoute
+  '/app/servers/$serverId/': typeof AuthenticatedAppServersServerIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/profile': typeof AuthenticatedProfileRoute
+  '/app/files': typeof AuthenticatedAppFilesRoute
+  '/app/friends': typeof AuthenticatedAppFriendsRoute
+  '/app/prompts': typeof AuthenticatedAppPromptsRoute
+  '/app/saved': typeof AuthenticatedAppSavedRoute
+  '/app/search': typeof AuthenticatedAppSearchRoute
+  '/app/settings': typeof AuthenticatedAppSettingsRoute
   '/app': typeof AuthenticatedAppIndexRoute
-  '/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
-  '/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
-  '/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
-  '/app/$serverId': typeof AuthenticatedAppServerIdIndexRoute
+  '/app/messages/$conversationId': typeof AuthenticatedAppMessagesConversationIdRoute
+  '/app/u/$userId': typeof AuthenticatedAppUUserIdRoute
+  '/app/messages': typeof AuthenticatedAppMessagesIndexRoute
+  '/app/servers/$serverId/$channelId': typeof AuthenticatedAppServersServerIdChannelIdRoute
+  '/app/servers/$serverId': typeof AuthenticatedAppServersServerIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -109,13 +166,20 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/app': typeof AuthenticatedAppRouteWithChildren
-  '/_authenticated/profile': typeof AuthenticatedProfileRoute
-  '/_authenticated/app/$serverId': typeof AuthenticatedAppServerIdRouteWithChildren
+  '/_authenticated/app/files': typeof AuthenticatedAppFilesRoute
+  '/_authenticated/app/friends': typeof AuthenticatedAppFriendsRoute
+  '/_authenticated/app/messages': typeof AuthenticatedAppMessagesRouteWithChildren
+  '/_authenticated/app/prompts': typeof AuthenticatedAppPromptsRoute
+  '/_authenticated/app/saved': typeof AuthenticatedAppSavedRoute
+  '/_authenticated/app/search': typeof AuthenticatedAppSearchRoute
+  '/_authenticated/app/settings': typeof AuthenticatedAppSettingsRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
-  '/_authenticated/app/$serverId/$channelId': typeof AuthenticatedAppServerIdChannelIdRoute
-  '/_authenticated/app/direct/$conversationId': typeof AuthenticatedAppDirectConversationIdRoute
-  '/_authenticated/app/member/$userId': typeof AuthenticatedAppMemberUserIdRoute
-  '/_authenticated/app/$serverId/': typeof AuthenticatedAppServerIdIndexRoute
+  '/_authenticated/app/messages/$conversationId': typeof AuthenticatedAppMessagesConversationIdRoute
+  '/_authenticated/app/servers/$serverId': typeof AuthenticatedAppServersServerIdRouteWithChildren
+  '/_authenticated/app/u/$userId': typeof AuthenticatedAppUUserIdRoute
+  '/_authenticated/app/messages/': typeof AuthenticatedAppMessagesIndexRoute
+  '/_authenticated/app/servers/$serverId/$channelId': typeof AuthenticatedAppServersServerIdChannelIdRoute
+  '/_authenticated/app/servers/$serverId/': typeof AuthenticatedAppServersServerIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -123,36 +187,56 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/app'
-    | '/profile'
-    | '/app/$serverId'
+    | '/app/files'
+    | '/app/friends'
+    | '/app/messages'
+    | '/app/prompts'
+    | '/app/saved'
+    | '/app/search'
+    | '/app/settings'
     | '/app/'
-    | '/app/$serverId/$channelId'
-    | '/app/direct/$conversationId'
-    | '/app/member/$userId'
-    | '/app/$serverId/'
+    | '/app/messages/$conversationId'
+    | '/app/servers/$serverId'
+    | '/app/u/$userId'
+    | '/app/messages/'
+    | '/app/servers/$serverId/$channelId'
+    | '/app/servers/$serverId/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/profile'
+    | '/app/files'
+    | '/app/friends'
+    | '/app/prompts'
+    | '/app/saved'
+    | '/app/search'
+    | '/app/settings'
     | '/app'
-    | '/app/$serverId/$channelId'
-    | '/app/direct/$conversationId'
-    | '/app/member/$userId'
-    | '/app/$serverId'
+    | '/app/messages/$conversationId'
+    | '/app/u/$userId'
+    | '/app/messages'
+    | '/app/servers/$serverId/$channelId'
+    | '/app/servers/$serverId'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/app'
-    | '/_authenticated/profile'
-    | '/_authenticated/app/$serverId'
+    | '/_authenticated/app/files'
+    | '/_authenticated/app/friends'
+    | '/_authenticated/app/messages'
+    | '/_authenticated/app/prompts'
+    | '/_authenticated/app/saved'
+    | '/_authenticated/app/search'
+    | '/_authenticated/app/settings'
     | '/_authenticated/app/'
-    | '/_authenticated/app/$serverId/$channelId'
-    | '/_authenticated/app/direct/$conversationId'
-    | '/_authenticated/app/member/$userId'
-    | '/_authenticated/app/$serverId/'
+    | '/_authenticated/app/messages/$conversationId'
+    | '/_authenticated/app/servers/$serverId'
+    | '/_authenticated/app/u/$userId'
+    | '/_authenticated/app/messages/'
+    | '/_authenticated/app/servers/$serverId/$channelId'
+    | '/_authenticated/app/servers/$serverId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -191,13 +275,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/profile': {
-      id: '/_authenticated/profile'
-      path: '/profile'
-      fullPath: '/profile'
-      preLoaderRoute: typeof AuthenticatedProfileRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/app/': {
       id: '/_authenticated/app/'
       path: '/'
@@ -205,74 +282,160 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/$serverId': {
-      id: '/_authenticated/app/$serverId'
-      path: '/$serverId'
-      fullPath: '/app/$serverId'
-      preLoaderRoute: typeof AuthenticatedAppServerIdRouteImport
+    '/_authenticated/app/files': {
+      id: '/_authenticated/app/files'
+      path: '/files'
+      fullPath: '/app/files'
+      preLoaderRoute: typeof AuthenticatedAppFilesRouteImport
       parentRoute: typeof AuthenticatedAppRoute
     }
-    '/_authenticated/app/$serverId/': {
-      id: '/_authenticated/app/$serverId/'
+    '/_authenticated/app/friends': {
+      id: '/_authenticated/app/friends'
+      path: '/friends'
+      fullPath: '/app/friends'
+      preLoaderRoute: typeof AuthenticatedAppFriendsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/messages': {
+      id: '/_authenticated/app/messages'
+      path: '/messages'
+      fullPath: '/app/messages'
+      preLoaderRoute: typeof AuthenticatedAppMessagesRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/prompts': {
+      id: '/_authenticated/app/prompts'
+      path: '/prompts'
+      fullPath: '/app/prompts'
+      preLoaderRoute: typeof AuthenticatedAppPromptsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/saved': {
+      id: '/_authenticated/app/saved'
+      path: '/saved'
+      fullPath: '/app/saved'
+      preLoaderRoute: typeof AuthenticatedAppSavedRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/search': {
+      id: '/_authenticated/app/search'
+      path: '/search'
+      fullPath: '/app/search'
+      preLoaderRoute: typeof AuthenticatedAppSearchRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/settings': {
+      id: '/_authenticated/app/settings'
+      path: '/settings'
+      fullPath: '/app/settings'
+      preLoaderRoute: typeof AuthenticatedAppSettingsRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/messages/': {
+      id: '/_authenticated/app/messages/'
       path: '/'
-      fullPath: '/app/$serverId/'
-      preLoaderRoute: typeof AuthenticatedAppServerIdIndexRouteImport
-      parentRoute: typeof AuthenticatedAppServerIdRoute
+      fullPath: '/app/messages/'
+      preLoaderRoute: typeof AuthenticatedAppMessagesIndexRouteImport
+      parentRoute: typeof AuthenticatedAppMessagesRoute
     }
-    '/_authenticated/app/$serverId/$channelId': {
-      id: '/_authenticated/app/$serverId/$channelId'
+    '/_authenticated/app/messages/$conversationId': {
+      id: '/_authenticated/app/messages/$conversationId'
+      path: '/$conversationId'
+      fullPath: '/app/messages/$conversationId'
+      preLoaderRoute: typeof AuthenticatedAppMessagesConversationIdRouteImport
+      parentRoute: typeof AuthenticatedAppMessagesRoute
+    }
+    '/_authenticated/app/servers/$serverId': {
+      id: '/_authenticated/app/servers/$serverId'
+      path: '/servers/$serverId'
+      fullPath: '/app/servers/$serverId'
+      preLoaderRoute: typeof AuthenticatedAppServersServerIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/u/$userId': {
+      id: '/_authenticated/app/u/$userId'
+      path: '/u/$userId'
+      fullPath: '/app/u/$userId'
+      preLoaderRoute: typeof AuthenticatedAppUUserIdRouteImport
+      parentRoute: typeof AuthenticatedAppRoute
+    }
+    '/_authenticated/app/servers/$serverId/': {
+      id: '/_authenticated/app/servers/$serverId/'
+      path: '/'
+      fullPath: '/app/servers/$serverId/'
+      preLoaderRoute: typeof AuthenticatedAppServersServerIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAppServersServerIdRoute
+    }
+    '/_authenticated/app/servers/$serverId/$channelId': {
+      id: '/_authenticated/app/servers/$serverId/$channelId'
       path: '/$channelId'
-      fullPath: '/app/$serverId/$channelId'
-      preLoaderRoute: typeof AuthenticatedAppServerIdChannelIdRouteImport
-      parentRoute: typeof AuthenticatedAppServerIdRoute
-    }
-    '/_authenticated/app/direct/$conversationId': {
-      id: '/_authenticated/app/direct/$conversationId'
-      path: '/direct/$conversationId'
-      fullPath: '/app/direct/$conversationId'
-      preLoaderRoute: typeof AuthenticatedAppDirectConversationIdRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
-    }
-    '/_authenticated/app/member/$userId': {
-      id: '/_authenticated/app/member/$userId'
-      path: '/member/$userId'
-      fullPath: '/app/member/$userId'
-      preLoaderRoute: typeof AuthenticatedAppMemberUserIdRouteImport
-      parentRoute: typeof AuthenticatedAppRoute
+      fullPath: '/app/servers/$serverId/$channelId'
+      preLoaderRoute: typeof AuthenticatedAppServersServerIdChannelIdRouteImport
+      parentRoute: typeof AuthenticatedAppServersServerIdRoute
     }
   }
 }
 
-interface AuthenticatedAppServerIdRouteChildren {
-  AuthenticatedAppServerIdChannelIdRoute: typeof AuthenticatedAppServerIdChannelIdRoute
-  AuthenticatedAppServerIdIndexRoute: typeof AuthenticatedAppServerIdIndexRoute
+interface AuthenticatedAppMessagesRouteChildren {
+  AuthenticatedAppMessagesConversationIdRoute: typeof AuthenticatedAppMessagesConversationIdRoute
+  AuthenticatedAppMessagesIndexRoute: typeof AuthenticatedAppMessagesIndexRoute
 }
 
-const AuthenticatedAppServerIdRouteChildren: AuthenticatedAppServerIdRouteChildren =
+const AuthenticatedAppMessagesRouteChildren: AuthenticatedAppMessagesRouteChildren =
   {
-    AuthenticatedAppServerIdChannelIdRoute:
-      AuthenticatedAppServerIdChannelIdRoute,
-    AuthenticatedAppServerIdIndexRoute: AuthenticatedAppServerIdIndexRoute,
+    AuthenticatedAppMessagesConversationIdRoute:
+      AuthenticatedAppMessagesConversationIdRoute,
+    AuthenticatedAppMessagesIndexRoute: AuthenticatedAppMessagesIndexRoute,
   }
 
-const AuthenticatedAppServerIdRouteWithChildren =
-  AuthenticatedAppServerIdRoute._addFileChildren(
-    AuthenticatedAppServerIdRouteChildren,
+const AuthenticatedAppMessagesRouteWithChildren =
+  AuthenticatedAppMessagesRoute._addFileChildren(
+    AuthenticatedAppMessagesRouteChildren,
+  )
+
+interface AuthenticatedAppServersServerIdRouteChildren {
+  AuthenticatedAppServersServerIdChannelIdRoute: typeof AuthenticatedAppServersServerIdChannelIdRoute
+  AuthenticatedAppServersServerIdIndexRoute: typeof AuthenticatedAppServersServerIdIndexRoute
+}
+
+const AuthenticatedAppServersServerIdRouteChildren: AuthenticatedAppServersServerIdRouteChildren =
+  {
+    AuthenticatedAppServersServerIdChannelIdRoute:
+      AuthenticatedAppServersServerIdChannelIdRoute,
+    AuthenticatedAppServersServerIdIndexRoute:
+      AuthenticatedAppServersServerIdIndexRoute,
+  }
+
+const AuthenticatedAppServersServerIdRouteWithChildren =
+  AuthenticatedAppServersServerIdRoute._addFileChildren(
+    AuthenticatedAppServersServerIdRouteChildren,
   )
 
 interface AuthenticatedAppRouteChildren {
-  AuthenticatedAppServerIdRoute: typeof AuthenticatedAppServerIdRouteWithChildren
+  AuthenticatedAppFilesRoute: typeof AuthenticatedAppFilesRoute
+  AuthenticatedAppFriendsRoute: typeof AuthenticatedAppFriendsRoute
+  AuthenticatedAppMessagesRoute: typeof AuthenticatedAppMessagesRouteWithChildren
+  AuthenticatedAppPromptsRoute: typeof AuthenticatedAppPromptsRoute
+  AuthenticatedAppSavedRoute: typeof AuthenticatedAppSavedRoute
+  AuthenticatedAppSearchRoute: typeof AuthenticatedAppSearchRoute
+  AuthenticatedAppSettingsRoute: typeof AuthenticatedAppSettingsRoute
   AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
-  AuthenticatedAppDirectConversationIdRoute: typeof AuthenticatedAppDirectConversationIdRoute
-  AuthenticatedAppMemberUserIdRoute: typeof AuthenticatedAppMemberUserIdRoute
+  AuthenticatedAppServersServerIdRoute: typeof AuthenticatedAppServersServerIdRouteWithChildren
+  AuthenticatedAppUUserIdRoute: typeof AuthenticatedAppUUserIdRoute
 }
 
 const AuthenticatedAppRouteChildren: AuthenticatedAppRouteChildren = {
-  AuthenticatedAppServerIdRoute: AuthenticatedAppServerIdRouteWithChildren,
+  AuthenticatedAppFilesRoute: AuthenticatedAppFilesRoute,
+  AuthenticatedAppFriendsRoute: AuthenticatedAppFriendsRoute,
+  AuthenticatedAppMessagesRoute: AuthenticatedAppMessagesRouteWithChildren,
+  AuthenticatedAppPromptsRoute: AuthenticatedAppPromptsRoute,
+  AuthenticatedAppSavedRoute: AuthenticatedAppSavedRoute,
+  AuthenticatedAppSearchRoute: AuthenticatedAppSearchRoute,
+  AuthenticatedAppSettingsRoute: AuthenticatedAppSettingsRoute,
   AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
-  AuthenticatedAppDirectConversationIdRoute:
-    AuthenticatedAppDirectConversationIdRoute,
-  AuthenticatedAppMemberUserIdRoute: AuthenticatedAppMemberUserIdRoute,
+  AuthenticatedAppServersServerIdRoute:
+    AuthenticatedAppServersServerIdRouteWithChildren,
+  AuthenticatedAppUUserIdRoute: AuthenticatedAppUUserIdRoute,
 }
 
 const AuthenticatedAppRouteWithChildren =
@@ -280,12 +443,10 @@ const AuthenticatedAppRouteWithChildren =
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAppRoute: typeof AuthenticatedAppRouteWithChildren
-  AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAppRoute: AuthenticatedAppRouteWithChildren,
-  AuthenticatedProfileRoute: AuthenticatedProfileRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

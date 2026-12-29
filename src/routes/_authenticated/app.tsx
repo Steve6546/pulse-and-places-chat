@@ -1,144 +1,177 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, Outlet, useParams } from "@tanstack/react-router";
-import { MessageCircle } from "lucide-react";
-import { TooltipProvider, Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ServerDialog } from "@/components/chat/server-dialog";
-import { UserAvatar } from "@/components/chat/user-avatar";
-import { profileQuery, serversQuery, useInboxRealtime } from "@/hooks/use-chat";
-import { initials } from "@/lib/format";
-import { cn } from "@/lib/utils";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Menu, Search, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { NavRail } from "@/components/layout/nav-rail";
+import { SidebarRouter } from "@/components/layout/sidebar";
+import { PresenceProvider } from "@/components/nexus/presence";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import {
+  friendshipsQuery,
+  invitesQuery,
+  notificationsQuery,
+  profileQuery,
+  schemaReadyQuery,
+  serversQuery,
+  threadsQuery,
+  useInboxRealtime,
+} from "@/hooks/use-chat";
+import { touchPresence } from "@/lib/chat-api";
+import { useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/_authenticated/app")({
   head: () => ({
     meta: [
-      { title: "نبض" },
-      { name: "description", content: "سيرفراتك وقنواتك ومحادثاتك." },
-      { property: "og:title", content: "نبض" },
-      { property: "og:description", content: "سيرفراتك وقنواتك ومحادثاتك." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary" },
+      { title: "NEXUS" },
+      { name: "description", content: "Real-time messaging, servers, prompts and kanban." },
     ],
   }),
   loader: ({ context }) =>
     Promise.all([
-      context.queryClient.ensureQueryData(serversQuery()),
       context.queryClient.ensureQueryData(profileQuery()),
+      context.queryClient.ensureQueryData(serversQuery()),
+      context.queryClient.ensureQueryData(threadsQuery()),
+      context.queryClient.ensureQueryData(notificationsQuery()),
+      context.queryClient.ensureQueryData(invitesQuery()),
+      context.queryClient.ensureQueryData(friendshipsQuery()),
     ]),
   component: AppShell,
 });
 
-function RailItem({
-  label,
-  active,
-  children,
-}: {
-  label: string;
-  active: boolean;
-  children: React.ReactNode;
-}) {
+function SchemaBanner() {
+  const t = useT();
+  const { data: ready } = useQuery(schemaReadyQuery());
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("nexus.schema-dismissed") === "1";
+  });
+  if (ready !== false || dismissed) return null;
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div className="group relative flex w-full justify-center">
-          <span
-            className={cn(
-              "absolute start-0 top-1/2 w-1 -translate-y-1/2 rounded-e-full bg-gradient-brand transition-all",
-              active ? "h-9" : "h-0 group-hover:h-5",
-            )}
-          />
-          {children}
-        </div>
-      </TooltipTrigger>
-      <TooltipContent side="left">{label}</TooltipContent>
-    </Tooltip>
+    <div className="flex items-start gap-3 border-b border-warning/30 bg-warning/10 px-4 py-2 text-xs">
+      <div className="min-w-0 flex-1">
+        <p className="font-semibold text-warning">{t("Database upgrade required")}</p>
+        <p className="mt-0.5 text-muted-foreground">
+          {t("Some NEXUS features need the 0004 migration. Core chat keeps working.")}
+        </p>
+      </div>
+      <button
+        aria-label={t("Dismiss")}
+        className="rounded p-1 text-muted-foreground hover:text-foreground"
+        onClick={() => {
+          window.localStorage.setItem("nexus.schema-dismissed", "1");
+          setDismissed(true);
+        }}
+      >
+        <X className="size-4" />
+      </button>
+    </div>
   );
 }
 
+function MobileBar({ title, onMenu }: { title: string; onMenu: () => void }) {
+  const t = useT();
+  return (
+    <header className="flex h-14 shrink-0 items-center gap-2 border-b border-border bg-panel px-3 md:hidden">
+      <button
+        onClick={onMenu}
+        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+        aria-label={t("Menu")}
+      >
+        <Menu className="size-5" />
+      </button>
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</p>
+      <Link
+        to="/app/search"
+        className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-accent hover:text-foreground"
+        aria-label={t("Search")}
+      >
+        <Search className="size-4" />
+      </Link>
+    </header>
+  );
+}
+
+function titleForPath(pathname: string, t: (key: string) => string): string {
+  if (pathname === "/app") return t("Home");
+  if (pathname.startsWith("/app/messages")) return t("Messages");
+  if (pathname.startsWith("/app/friends")) return t("Friends");
+  if (pathname.startsWith("/app/prompts")) return t("Prompts");
+  if (pathname.startsWith("/app/saved")) return t("Saved");
+  if (pathname.startsWith("/app/files")) return t("Files");
+  if (pathname.startsWith("/app/search")) return t("Search");
+  if (pathname.startsWith("/app/settings")) return t("Settings");
+  if (pathname.startsWith("/app/servers")) return t("Servers");
+  if (pathname.startsWith("/app/u/")) return t("Profile");
+  return "NEXUS";
+}
+
 function AppShell() {
-  const { data: servers } = useSuspenseQuery(serversQuery());
+  const t = useT();
   const { data: me } = useSuspenseQuery(profileQuery());
-  const params = useParams({ strict: false });
+  const { data: servers } = useSuspenseQuery(serversQuery());
+  const { data: threads } = useSuspenseQuery(threadsQuery());
+  const { data: notifications } = useSuspenseQuery(notificationsQuery());
+  const { data: invites } = useSuspenseQuery(invitesQuery());
+  const { data: friendships } = useSuspenseQuery(friendshipsQuery());
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
   useInboxRealtime(me.id);
+  const [drawer, setDrawer] = useState(false);
+
+  useEffect(() => {
+    setDrawer(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    void touchPresence();
+    const interval = setInterval(() => void touchPresence(), 60_000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const dmUnread = threads.reduce((sum, thread) => sum + thread.unread, 0);
+  const friendRequests = friendships.filter(
+    (friendship) => friendship.status === "pending" && friendship.recipient_id === me.id,
+  ).length;
+  const notificationUnread =
+    notifications.filter((notification) => !notification.read_at).length + invites.length;
+  const activeServerId = pathname.match(/^\/app\/servers\/([^/]+)/)?.[1] ?? null;
 
   return (
-    <TooltipProvider delayDuration={150}>
-      <div className="app-layout">
-        <nav className="server-rail">
-          <RailItem label="الرئيسية" active={!params.serverId}>
-            <Link
-              to="/app"
-              className={cn(
-                "server-rail-item",
-                !params.serverId && "bg-gradient-brand shadow-glow animate-glow-pulse",
-              )}
-              aria-label="الرئيسية"
-            >
-              <MessageCircle className="size-5" />
-            </Link>
-          </RailItem>
-          <div className="server-rail-divider" />
-          {servers.map((s, i) => {
-            const active = params.serverId === s.id;
-            const hue = (i * 47) % 360;
-            return (
-              <RailItem key={s.id} label={s.name} active={active}>
-                <Link
-                  to="/app/$serverId"
-                  params={{ serverId: s.id }}
-                  aria-label={s.name}
-                  className={cn(
-                    "server-rail-item overflow-hidden text-sm font-semibold",
-                    active
-                      ? "text-primary-foreground animate-glow-pulse"
-                      : "bg-muted text-foreground",
-                  )}
-                  style={
-                    active
-                      ? {
-                          background: `linear-gradient(135deg, oklch(0.66 0.20 ${hue}), oklch(0.72 0.16 ${hue + 40}))`,
-                        }
-                      : undefined
-                  }
-                >
-                  {s.icon_url ? (
-                    <img
-                      src={s.icon_url}
-                      alt=""
-                      width={48}
-                      height={48}
-                      className="server-rail-icon size-full object-cover"
-                    />
-                  ) : (
-                    <span className="server-rail-initials grid size-full place-items-center bg-gradient-brand text-xs">
-                      {initials(s.name)}
-                    </span>
-                  )}
-                </Link>
-              </RailItem>
-            );
-          })}
-          <ServerDialog />
-          <div className="mt-auto pt-2">
-            <RailItem label="الملف الشخصي" active={false}>
-              <Link
-                to="/profile"
-                aria-label="الملف الشخصي"
-                className="server-rail-profile relative"
-              >
-                <UserAvatar
-                  name={me.display_name || me.username}
-                  url={me.avatar_url}
-                  className="server-rail-profile-avatar size-11 avatar-glow hover-scale"
-                />
-                <span className="server-rail-profile-online" />
-              </Link>
-            </RailItem>
+    <PresenceProvider me={{ id: me.id, name: me.display_name || me.username }}>
+      <TooltipProvider delayDuration={200}>
+        <div className="app-grid" data-drawer={drawer ? "true" : "false"}>
+          <NavRail
+            servers={servers}
+            me={me}
+            activeServerId={activeServerId}
+            pathname={pathname}
+            dmUnread={dmUnread}
+            friendRequests={friendRequests}
+            notificationUnread={notificationUnread}
+          />
+          <SidebarRouter
+            pathname={pathname}
+            me={me}
+            servers={servers}
+            dmUnread={dmUnread}
+            friendRequests={friendRequests}
+            onClose={() => setDrawer(false)}
+          />
+          <div className="flex min-h-0 min-w-0 flex-col bg-background">
+            <MobileBar title={titleForPath(pathname, t)} onMenu={() => setDrawer(true)} />
+            <SchemaBanner />
+            <div className="min-h-0 min-w-0 flex-1 overflow-hidden">
+              <Outlet />
+            </div>
           </div>
-        </nav>
-        <div className="chat-container">
-          <Outlet />
         </div>
-      </div>
-    </TooltipProvider>
+        {drawer && (
+          <button
+            className="fixed inset-0 z-30 bg-black/60 md:hidden"
+            aria-label={t("Close")}
+            onClick={() => setDrawer(false)}
+          />
+        )}
+      </TooltipProvider>
+    </PresenceProvider>
   );
 }

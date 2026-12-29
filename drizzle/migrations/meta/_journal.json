@@ -29,6 +29,20 @@
       "when": 1797973159839,
       "tag": "0003_friends_direct_chat_and_long_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798500000000,
+      "tag": "0004_nexus_platform",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798505000000,
+      "tag": "0005_direct_replies",
+      "breakpoints": true
     }
   ]
 }
