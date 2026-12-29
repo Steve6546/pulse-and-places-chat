@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.messages IS 'Chat history is retained; older messages are loaded progressively.';

@@ -34,3 +34,4 @@ use the editor.
 - Server visibility uses `public.user_server_ids()` security-definer helper; joining goes through `join_server(code)` RPC. Why: non-members cannot read servers, and avoids RLS recursion.
 - Creating a server auto-adds the owner as member and a `general` channel via trigger. Why: keeps clients simple.
 - UI is RTL Arabic (`dir="rtl"` on html); use logical spacing utilities (ps/pe/ms/me/start/end). Why: layout must mirror correctly.
+- Platform APIs use the generated live database types at the chat service boundary. Why: the platform upgrade is applied and API contracts must stay aligned with the actual schema.

@@ -43,6 +43,20 @@
       "when": 1798505000000,
       "tag": "0005_direct_replies",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798508345188,
+      "tag": "0006_complete_platform_upgrade",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798508478295,
+      "tag": "0007_bind_avatar_reads_to_relationships",
+      "breakpoints": true
     }
   ]
 }

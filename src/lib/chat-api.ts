@@ -1,6 +1,5 @@
 // Service layer: every database, storage and RPC call for NEXUS lives here.
 import { supabase } from "@/integrations/supabase/client";
-import type { Json } from "@/integrations/supabase/types";
 import type {
   Attachment,
   Author,
@@ -411,7 +410,7 @@ export async function createRole(
 ): Promise<RoleRow> {
   const { data, error } = await supabase
     .from("server_roles")
-    .insert({ server_id: serverId, name, color, permissions: permissions as Json, position: 50 })
+    .insert({ server_id: serverId, name, color, permissions, position: 50 })
     .select()
     .single();
   fail(error);
@@ -423,10 +422,10 @@ export async function updateRole(
   roleId: string,
   input: { name?: string; color?: string; permissions?: RolePermissions },
 ): Promise<void> {
-  const payload: { name?: string; color?: string; permissions?: Json } = {};
+  const payload: { name?: string; color?: string; permissions?: RolePermissions } = {};
   if (input.name !== undefined) payload.name = input.name;
   if (input.color !== undefined) payload.color = input.color;
-  if (input.permissions !== undefined) payload.permissions = input.permissions as Json;
+  if (input.permissions !== undefined) payload.permissions = input.permissions;
   const { error } = await supabase.from("server_roles").update(payload).eq("id", roleId);
   fail(error);
 }
