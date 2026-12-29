@@ -26,6 +26,15 @@ import type {
   ServerMember,
   ServerRow,
 } from "@/lib/nexus-types";
+import {
+  encodeLongBody,
+  LONG_BODY_FILE_NAME,
+  LONG_BODY_MIME,
+  parseLongBody,
+  textPreview,
+  type LongBodyMeta,
+} from "@/lib/long-message";
+import { messageMetrics, shouldStoreMessageBody, validateMessage } from "@/lib/message-rules";
 
 const SCHEMA_MISSING =
   /does not exist|Could not find the table|schema cache|PGRST20[0-9]|is not a function|function .* not found/i;
@@ -54,6 +63,25 @@ export async function getCurrentUserId(): Promise<string> {
 }
 
 const mediaCache = new Map<string, { url: string | null; expires: number }>();
+const bodyCache = new Map<string, string>();
+const BODY_CACHE_LIMIT = 3;
+
+async function fetchStoredBody(path: string): Promise<string> {
+  const cached = bodyCache.get(path);
+  if (cached !== undefined) return cached;
+  const url = await resolveMedia(`attachments:${path}`);
+  if (!url) throw new Error("message body unavailable");
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("message body unavailable");
+  const text = await response.text();
+  bodyCache.set(path, text);
+  while (bodyCache.size > BODY_CACHE_LIMIT) {
+    const oldest = bodyCache.keys().next().value;
+    if (oldest === undefined) break;
+    bodyCache.delete(oldest);
+  }
+  return text;
+}
 
 export async function resolveMedia(source: string | null | undefined): Promise<string | null> {
   if (!source) return null;
@@ -746,7 +774,7 @@ export async function listDirectThreads(): Promise<DirectThread[]> {
           last_seen_at: row.peer_last_seen,
           dm_privacy: row.peer_dm_privacy,
         },
-        lastMessage: row.last_message,
+        lastMessage: textPreview(row.last_message),
         lastMessageAt: row.last_message_at,
         lastAuthorId: row.last_author_id,
         unread: Number(row.unread),
@@ -799,7 +827,7 @@ export async function listDirectThreads(): Promise<DirectThread[]> {
           last_seen_at: peerRow?.last_seen_at ?? new Date().toISOString(),
           dm_privacy: peerRow?.dm_privacy ?? "friends",
         },
-        lastMessage: last?.content ?? "",
+        lastMessage: last ? textPreview(last.content) : "",
         lastMessageAt: last?.created_at ?? null,
         lastAuthorId: last?.author_id ?? null,
         unread: 0,
@@ -853,7 +881,7 @@ async function attachmentsFor(ids: string[], direct: boolean): Promise<Map<strin
   await Promise.all(
     (data ?? []).map(async (row) => {
       const key = (direct ? row.direct_message_id : row.channel_message_id) ?? "";
-      if (!key) return;
+      if (!key || row.mime_type === LONG_BODY_MIME) return;
       const list = grouped.get(key) ?? [];
       list.push({
         id: row.id,
@@ -912,25 +940,31 @@ async function buildMessages(rows: PageRow[], direct: boolean): Promise<Message[
     reactionsFor(ids, direct, viewerId),
   ]);
   return Promise.all(
-    rows.map(async (row) => ({
-      id: row.id,
-      author_id: row.author_id,
-      content: row.content,
-      content_length: row.content_length,
-      reply_to_id: row.reply_to_id,
-      created_at: row.created_at,
-      edited_at: row.edited_at ?? null,
-      pinned_at: row.pinned_at ?? null,
-      direct,
-      author: await mapAuthor({
-        id: row.author_id,
-        username: row.username,
-        display_name: row.display_name,
-        avatar_url: row.avatar_url,
-      }),
-      attachments: attachments.get(row.id) ?? [],
-      reactions: reactions.get(row.id) ?? [],
-    })),
+    rows.map(async (row) => {
+      const parsed = parseLongBody(row.content);
+      return {
+        id: row.id,
+        author_id: row.author_id,
+        content: parsed.text,
+        content_length: parsed.longBody?.chars ?? row.content_length,
+        reply_to_id: row.reply_to_id,
+        created_at: row.created_at,
+        edited_at: row.edited_at ?? null,
+        pinned_at: row.pinned_at ?? null,
+        direct,
+        author: await mapAuthor({
+          id: row.author_id,
+          username: row.username,
+          display_name: row.display_name,
+          avatar_url: row.avatar_url,
+        }),
+        attachments: (attachments.get(row.id) ?? []).filter(
+          (attachment) => attachment.path !== parsed.longBody?.path,
+        ),
+        reactions: reactions.get(row.id) ?? [],
+        long_body: parsed.longBody,
+      };
+    }),
   );
 }
 
@@ -977,87 +1011,200 @@ export async function sendMessage(input: {
   direct: boolean;
   replyToId?: string | null;
   attachments?: PendingAttachment[];
+  onBodyProgress?: (percent: number) => void;
 }): Promise<string> {
   const author_id = await getCurrentUserId();
+  const metrics = messageMetrics(input.content);
+  const limitError = validateMessage(input.content, metrics);
+  if (limitError) throw new Error(limitError);
+  const storeBody = shouldStoreMessageBody(input.content, metrics);
+  let bodyPath: string | null = null;
+  let content = input.content;
+
+  if (storeBody) {
+    input.onBodyProgress?.(0);
+    bodyPath = await uploadAttachment(
+      new File([input.content], LONG_BODY_FILE_NAME, { type: "text/plain" }),
+      input.onBodyProgress,
+    );
+    content = encodeLongBody(
+      {
+        path: bodyPath,
+        bytes: metrics.bytes,
+        chars: metrics.characters,
+        words: metrics.words,
+      },
+      input.content,
+    );
+  }
+
   let messageId: string;
-  if (input.direct) {
-    const row = {
-      conversation_id: input.roomId,
-      author_id,
-      content: input.content,
-      reply_to_id: input.replyToId ?? null,
-    };
-    let { data, error } = await supabase.from("direct_messages").insert(row).select("id").single();
-    if (error && isMissing(error) && /reply_to_id/i.test(error.message)) {
-      const { reply_to_id: _unused, ...legacyRow } = row;
-      ({ data, error } = await supabase
-        .from("direct_messages")
-        .insert(legacyRow)
-        .select("id")
-        .single());
-    }
-    fail(error);
-    if (!data) throw new Error("send failed");
-    messageId = data.id;
-  } else {
-    const { data, error } = await supabase
-      .from("messages")
-      .insert({
-        channel_id: input.roomId,
+  try {
+    if (input.direct) {
+      const row = {
+        conversation_id: input.roomId,
         author_id,
-        content: input.content,
+        content,
         reply_to_id: input.replyToId ?? null,
-      })
-      .select("id")
-      .single();
-    fail(error);
-    if (!data) throw new Error("send failed");
-    messageId = data.id;
+      };
+      let { data, error } = await supabase
+        .from("direct_messages")
+        .insert(row)
+        .select("id")
+        .single();
+      if (error && isMissing(error) && /reply_to_id/i.test(error.message)) {
+        const { reply_to_id: _unused, ...legacyRow } = row;
+        ({ data, error } = await supabase
+          .from("direct_messages")
+          .insert(legacyRow)
+          .select("id")
+          .single());
+      }
+      fail(error);
+      if (!data) throw new Error("send failed");
+      messageId = data.id;
+    } else {
+      const { data, error } = await supabase
+        .from("messages")
+        .insert({
+          channel_id: input.roomId,
+          author_id,
+          content,
+          reply_to_id: input.replyToId ?? null,
+        })
+        .select("id")
+        .single();
+      fail(error);
+      if (!data) throw new Error("send failed");
+      messageId = data.id;
+    }
+  } catch (error) {
+    if (bodyPath) await deleteStoredMedia(`attachments:${bodyPath}`);
+    throw error;
   }
 
   const attachments = input.attachments ?? [];
-  if (attachments.length) {
-    const rows = attachments.map((attachment) => ({
+  const rows = attachments.map((attachment) => ({
+    uploader_id: author_id,
+    storage_path: attachment.path,
+    file_name: attachment.file_name,
+    mime_type: attachment.mime_type,
+    size_bytes: attachment.size_bytes,
+    width: attachment.width ?? null,
+    height: attachment.height ?? null,
+    ...(input.direct ? { direct_message_id: messageId } : { channel_message_id: messageId }),
+  }));
+  if (bodyPath) {
+    rows.push({
       uploader_id: author_id,
-      storage_path: attachment.path,
-      file_name: attachment.file_name,
-      mime_type: attachment.mime_type,
-      size_bytes: attachment.size_bytes,
-      width: attachment.width ?? null,
-      height: attachment.height ?? null,
+      storage_path: bodyPath,
+      file_name: LONG_BODY_FILE_NAME,
+      mime_type: LONG_BODY_MIME,
+      size_bytes: metrics.bytes,
+      width: null,
+      height: null,
       ...(input.direct ? { direct_message_id: messageId } : { channel_message_id: messageId }),
-    }));
+    });
+  }
+  if (rows.length) {
     const { error } = await supabase.from("message_attachments").insert(rows);
     if (error) {
       await supabase
         .from(input.direct ? "direct_messages" : "messages")
         .delete()
         .eq("id", messageId);
+      if (bodyPath) await deleteStoredMedia(`attachments:${bodyPath}`);
       throw new Error(error.message);
     }
   }
   return messageId;
 }
 
-export async function editMessage(id: string, content: string, direct: boolean): Promise<void> {
+export async function editMessage(
+  id: string,
+  content: string,
+  direct: boolean,
+  options: { previousBodyPath?: string | null; onBodyProgress?: (percent: number) => void } = {},
+): Promise<void> {
   const table = direct ? "direct_messages" : "messages";
   const edited_at = new Date().toISOString();
+  const metrics = messageMetrics(content);
+  const limitError = validateMessage(content, metrics);
+  if (limitError) throw new Error(limitError);
+  const storeBody = shouldStoreMessageBody(content, metrics);
+  let bodyPath: string | null = null;
+  let nextContent = content;
+
+  if (storeBody) {
+    options.onBodyProgress?.(0);
+    bodyPath = await uploadAttachment(
+      new File([content], LONG_BODY_FILE_NAME, { type: "text/plain" }),
+      options.onBodyProgress,
+    );
+    nextContent = encodeLongBody(
+      {
+        path: bodyPath,
+        bytes: metrics.bytes,
+        chars: metrics.characters,
+        words: metrics.words,
+      },
+      content,
+    );
+    const { error: attachError } = await supabase.from("message_attachments").insert({
+      uploader_id: await getCurrentUserId(),
+      storage_path: bodyPath,
+      file_name: LONG_BODY_FILE_NAME,
+      mime_type: LONG_BODY_MIME,
+      size_bytes: metrics.bytes,
+      ...(direct ? { direct_message_id: id } : { channel_message_id: id }),
+    });
+    if (attachError) {
+      await deleteStoredMedia(`attachments:${bodyPath}`);
+      throw new Error(attachError.message);
+    }
+  }
+
   let { data, error } = await supabase
     .from(table)
-    .update({ content, edited_at })
+    .update({ content: nextContent, edited_at })
     .eq("id", id)
     .select("id");
   if (error && isMissing(error) && /edited_at/i.test(error.message)) {
-    ({ data, error } = await supabase.from(table).update({ content }).eq("id", id).select("id"));
+    ({ data, error } = await supabase
+      .from(table)
+      .update({ content: nextContent })
+      .eq("id", id)
+      .select("id"));
   }
-  fail(error);
-  if (!data?.length) throw new Error("edit not permitted");
+  if (error || !data?.length) {
+    if (bodyPath) {
+      await supabase.from("message_attachments").delete().eq("storage_path", bodyPath);
+      await deleteStoredMedia(`attachments:${bodyPath}`);
+    }
+    if (error) throw new Error(error.message);
+    throw new Error("edit not permitted");
+  }
+
+  if (options.previousBodyPath && options.previousBodyPath !== bodyPath) {
+    await supabase
+      .from("message_attachments")
+      .delete()
+      .eq("storage_path", options.previousBodyPath);
+    await deleteStoredMedia(`attachments:${options.previousBodyPath}`);
+  }
 }
 
 export async function deleteMessage(id: string, direct: boolean): Promise<void> {
   const table = direct ? "direct_messages" : "messages";
+  const { data: attachments } = await supabase
+    .from("message_attachments")
+    .select("storage_path")
+    .eq(direct ? "direct_message_id" : "channel_message_id", id);
   const { error } = await supabase.from(table).delete().eq("id", id);
   fail(error);
+  for (const attachment of attachments ?? []) {
+    await deleteStoredMedia(`attachments:${attachment.storage_path}`);
+  }
 }
 
 export async function toggleReaction(id: string, emoji: string, direct: boolean): Promise<void> {
@@ -1205,6 +1352,8 @@ export async function getMessageText(id: string, direct: boolean): Promise<strin
     .single();
   fail(error);
   if (!data) throw new Error("message unavailable");
+  const parsed = parseLongBody(data.content);
+  if (parsed.longBody) return fetchStoredBody(parsed.longBody.path);
   return data.content;
 }
 
@@ -1479,6 +1628,7 @@ export async function listFiles(): Promise<FileItem[]> {
   const { data, error } = await supabase
     .from("message_attachments")
     .select("*")
+    .neq("mime_type", LONG_BODY_MIME)
     .order("created_at", { ascending: false })
     .limit(200);
   if (error) return [];
@@ -1587,7 +1737,7 @@ export async function searchEverything(query: string): Promise<SearchHit[]> {
     hits.push({
       kind: "message",
       id: message.id,
-      title: message.content.slice(0, 140),
+      title: textPreview(message.content).slice(0, 140),
       subtitle: channel ? `#${channel.name}` : "",
       href: channel
         ? `/app/servers/${channel.server_id}/${message.channel_id}#message-${message.id}`
@@ -1609,7 +1759,7 @@ export async function searchEverything(query: string): Promise<SearchHit[]> {
     hits.push({
       kind: "message",
       id: message.id,
-      title: message.content.slice(0, 140),
+      title: textPreview(message.content).slice(0, 140),
       subtitle: thread ? thread.peer.display_name || thread.peer.username : "",
       href: `/app/messages/${message.conversation_id}#message-${message.id}`,
       created_at: message.created_at,
@@ -1619,6 +1769,7 @@ export async function searchEverything(query: string): Promise<SearchHit[]> {
   const { data: files } = await supabase
     .from("message_attachments")
     .select("id,file_name,size_bytes,created_at")
+    .neq("mime_type", LONG_BODY_MIME)
     .ilike("file_name", pattern)
     .order("created_at", { ascending: false })
     .limit(8);

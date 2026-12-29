@@ -16,7 +16,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { savedQuery } from "@/hooks/use-chat";
 import { deleteSavedMessage, getMessageText, updateSavedNote } from "@/lib/chat-api";
-import { copyToClipboard } from "@/lib/message-composer";
+import { copyToClipboard, downloadTextFile, MAX_CLIPBOARD_CHARS } from "@/lib/message-composer";
 import type { SavedMessage } from "@/lib/nexus-types";
 import { formatMessageTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -160,11 +160,15 @@ function SavedPage() {
             <div className="flex flex-wrap justify-end gap-2">
               <Button
                 variant="outline"
-                onClick={() =>
-                  void copyToClipboard(fullText ?? open?.content ?? "").then(() =>
-                    toast.success(t("Copied")),
-                  )
-                }
+                onClick={() => {
+                  const text = fullText ?? open?.content ?? "";
+                  if (text.length > MAX_CLIPBOARD_CHARS) {
+                    downloadTextFile(text, `nexus-saved-${open?.id ?? "message"}.txt`);
+                    toast.success(t("Large text downloaded as a file"));
+                    return;
+                  }
+                  void copyToClipboard(text).then(() => toast.success(t("Copied")));
+                }}
               >
                 <Copy className="size-4" /> {t("Copy text")}
               </Button>

@@ -41,8 +41,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { getMessageChunk, getMessageText } from "@/lib/chat-api";
-import { copyToClipboard } from "@/lib/message-composer";
+import { getMessageText } from "@/lib/chat-api";
+import { copyToClipboard, downloadTextFile, MAX_CLIPBOARD_CHARS } from "@/lib/message-composer";
 import type { Message } from "@/lib/nexus-types";
 import { formatMessageTime } from "@/lib/format";
 import { useT } from "@/lib/i18n";
@@ -79,19 +79,57 @@ function FullMessageDialog({
   const t = useT();
   const [offset, setOffset] = useState(0);
   const [text, setText] = useState<string | null>(null);
+  const [stored, setStored] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const chunkSize = 12000;
+  const pageCount = Math.max(1, Math.ceil(message.content_length / chunkSize));
+  const page = Math.floor(offset / chunkSize) + 1;
+
+  async function fullText() {
+    if (stored !== null) return stored;
+    if (message.content_length <= message.content.length) {
+      setStored(message.content);
+      return message.content;
+    }
+    const full = await getMessageText(message.id, message.direct);
+    setStored(full);
+    return full;
+  }
 
   async function load(nextOffset: number) {
     setLoading(true);
     try {
-      const chunk = await getMessageChunk(message.id, nextOffset, message.direct);
-      setText(chunk);
+      const full = await fullText();
+      setText(full.slice(nextOffset, nextOffset + chunkSize));
       setOffset(nextOffset);
     } catch {
       toast.error(t("Something went wrong"));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function copyAll() {
+    try {
+      const full = await fullText();
+      if (full.length > MAX_CLIPBOARD_CHARS) {
+        downloadTextFile(full, `nexus-message-${message.id}.txt`);
+        toast.success(t("Large text downloaded as a file"));
+        return;
+      }
+      await copyToClipboard(full);
+      toast.success(t("Copied"));
+    } catch {
+      toast.error(t("Something went wrong"));
+    }
+  }
+
+  async function downloadAll() {
+    try {
+      downloadTextFile(await fullText(), `nexus-message-${message.id}.txt`);
+      toast.success(t("Download started"));
+    } catch {
+      toast.error(t("Something went wrong"));
     }
   }
 
@@ -101,7 +139,11 @@ function FullMessageDialog({
       onOpenChange={(next) => {
         onOpenChange(next);
         if (next && text === null) void load(0);
-        if (!next) setText(null);
+        if (!next) {
+          setText(null);
+          setStored(null);
+          setOffset(0);
+        }
       }}
     >
       <DialogContent className="flex max-h-[88dvh] flex-col sm:max-w-3xl">
@@ -109,6 +151,7 @@ function FullMessageDialog({
           <DialogTitle>{t("Full text")}</DialogTitle>
           <DialogDescription>
             {message.content_length.toLocaleString()} {t("Characters")}
+            {message.long_body ? ` · ${t("Text file")}` : ""}
           </DialogDescription>
         </DialogHeader>
         <div className="nexus-scroll min-h-0 flex-1 overflow-y-auto rounded-xl border border-border bg-panel p-4">
@@ -118,35 +161,56 @@ function FullMessageDialog({
             <Markdown text={text ?? message.content} />
           )}
         </div>
-        <div className="flex items-center justify-between gap-2">
-          <button
-            className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:opacity-40"
-            disabled={offset === 0 || loading}
-            onClick={() => void load(Math.max(0, offset - chunkSize))}
-          >
-            {t("Previous")}
-          </button>
-          <button
-            className="mx-2 flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
-            disabled={loading}
-            onClick={async () => {
-              try {
-                await copyToClipboard(await getMessageText(message.id, message.direct));
-                toast.success(t("Copied"));
-              } catch {
-                toast.error(t("Something went wrong"));
-              }
-            }}
-          >
-            <Copy className="size-3.5" /> {t("Copy")}
-          </button>
-          <button
-            className="rounded-lg border border-border px-3 py-1.5 text-xs disabled:opacity-40"
-            disabled={offset + chunkSize >= message.content_length || loading}
-            onClick={() => void load(offset + chunkSize)}
-          >
-            {t("Next")}
-          </button>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <button
+              className="rounded-lg border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"
+              disabled={offset === 0 || loading}
+              onClick={() => void load(0)}
+            >
+              {t("First")}
+            </button>
+            <button
+              className="rounded-lg border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"
+              disabled={offset === 0 || loading}
+              onClick={() => void load(Math.max(0, offset - chunkSize))}
+            >
+              {t("Previous")}
+            </button>
+            <span className="px-1 text-[11px] text-muted-foreground">
+              {t("Part {n} of {total}", { n: page, total: pageCount })}
+            </span>
+            <button
+              className="rounded-lg border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"
+              disabled={offset + chunkSize >= message.content_length || loading}
+              onClick={() => void load(offset + chunkSize)}
+            >
+              {t("Next")}
+            </button>
+            <button
+              className="rounded-lg border border-border px-2.5 py-1.5 text-xs disabled:opacity-40"
+              disabled={offset + chunkSize >= message.content_length || loading}
+              onClick={() => void load(Math.max(0, (pageCount - 1) * chunkSize))}
+            >
+              {t("Last")}
+            </button>
+          </div>
+          <div className="ms-auto flex items-center gap-2">
+            <button
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+              disabled={loading}
+              onClick={() => void copyAll()}
+            >
+              <Copy className="size-3.5" /> {t("Copy")}
+            </button>
+            <button
+              className="flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs hover:bg-accent disabled:opacity-40"
+              disabled={loading}
+              onClick={() => void downloadAll()}
+            >
+              <Download className="size-3.5" /> {t("Download")}
+            </button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
@@ -200,10 +264,28 @@ export function MessageItem({
         message.content_length > message.content.length
           ? await getMessageText(message.id, message.direct)
           : message.content;
+      if (text.length > MAX_CLIPBOARD_CHARS) {
+        downloadTextFile(text, `nexus-message-${message.id}.txt`);
+        toast.success(t("Large text downloaded as a file"));
+        return;
+      }
       await copyToClipboard(text);
       toast.success(t("Copied"));
     } catch {
       toast.error(t("Could not copy"));
+    }
+  }
+
+  async function downloadFull() {
+    try {
+      const text =
+        message.content_length > message.content.length
+          ? await getMessageText(message.id, message.direct)
+          : message.content;
+      downloadTextFile(text, `nexus-message-${message.id}.txt`);
+      toast.success(t("Download started"));
+    } catch {
+      toast.error(t("Something went wrong"));
     }
   }
 
@@ -370,6 +452,11 @@ export function MessageItem({
                 <DropdownMenuItem onSelect={() => void copyLink()}>
                   <Link2 className="size-4" /> {t("Copy link")}
                 </DropdownMenuItem>
+                {long && (
+                  <DropdownMenuItem onSelect={() => void downloadFull()}>
+                    <Download className="size-4" /> {t("Download text file")}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => onSave(message)}>
                   <Bookmark className="size-4" /> {t("Save message")}
                 </DropdownMenuItem>

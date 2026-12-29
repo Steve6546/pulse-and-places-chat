@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { insertText, messageLimitError, messageMetrics } from "@/lib/message-composer";
+import { MAX_MESSAGE_BYTES } from "@/lib/message-rules";
 
 describe("message composer helpers", () => {
   it("keeps the full draft when pasting a long insertion", () => {
@@ -21,8 +22,15 @@ describe("message composer helpers", () => {
     });
   });
 
-  it("rejects empty or oversized messages", () => {
+  it("accepts very long drafts and rejects only the hard ceiling", () => {
     expect(messageLimitError("   ")).toContain("اكتب");
-    expect(messageLimitError("a".repeat(700001))).toContain("قسّمه");
+    expect(messageLimitError("a".repeat(700_001))).toBeNull();
+    expect(
+      messageLimitError("x", {
+        characters: 1,
+        words: 1,
+        bytes: MAX_MESSAGE_BYTES + 1,
+      }),
+    ).toContain("٢٤");
   });
 });

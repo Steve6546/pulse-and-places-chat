@@ -1,4 +1,5 @@
 import type { Tables } from "@/integrations/supabase/types";
+import type { LongBodyMeta } from "@/lib/long-message";
 
 export type ProfileRow = Tables<"profiles">;
 export type ServerRow = Tables<"servers">;
@@ -57,6 +58,7 @@ export type Message = {
   author: Author | null;
   attachments: Attachment[];
   reactions: ReactionSummary[];
+  long_body?: LongBodyMeta | null;
 };
 
 export type MessageCursor = { time: string; id: string };
